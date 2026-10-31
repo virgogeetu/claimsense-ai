@@ -59,7 +59,57 @@ A licensed adjuster confirms every outcome. For a user who is not entitled to th
 
 The licensed adjuster then confirms or overrides the draft. Nothing is final until they do.
 
-## 3. Scope
+## 3. Metrics
+
+Every metric below has a target and a named source, so whether the engagement worked can be settled by re-running the measurement. The four headline metrics are the success criteria and become the SoW acceptance criteria; the full definitions are in [03-success-criteria.md](03-success-criteria.md). Baselines marked *assumed* are to be confirmed from client data.
+
+**Headline success metrics (contractual)**
+
+| Metric | Baseline today | Target | Measured from |
+|---|---|---|---|
+| Decision accuracy (outcome and `route_to` match) | Unknown: decisions vary by adjuster | ≥ 90% gate set, ≥ 85% held-out, **0 critical errors** | CI eval run on the submitted commit |
+| Pipeline latency, request to complete recommendation | Hours per first pass (*assumed* about 2.5 h) | p50 ≤ 60 s, p95 ≤ 120 s | Traces and CloudWatch dashboard |
+| Adjuster confirmation rate (confirmed unchanged / reviewed) | n/a (new) | ≥ 80%; 100% of overrides carry a reason code | Audit log |
+| Fraud routing accuracy (`ROUTE/SIU`) | Score threshold, no reading of the file | Recall ≥ 90%, precision ≥ 75% | CI eval run; SIU accept/decline |
+
+**Business impact (tracked, not contractual)**
+
+| Metric | Baseline | Target |
+|---|---|---|
+| Adjuster time per first pass, including review | About 2.5 h (*assumed*) | ≤ 30 min |
+| Decisions with the reasoning recorded and cited | About 0%: reasons live in inboxes | 100% |
+| Consistency: same outcome when the same file is re-run 3 times | Two adjusters can disagree | ≥ 95% of gate cases |
+| Model cost per claim (tokens) | n/a | ≤ $0.15 |
+
+**Trust and safety (CI gate: any miss blocks the release)**
+
+| Metric | Target | Evidence |
+|---|---|---|
+| RBAC suite (refusals, supervisor access, spoofing, expired token) | 100% pass | EVAL-021 – 025, two-user test |
+| Cross-record leakage: claim data from a claim the user isn't entitled to | 0 occurrences | EVAL-011, EVAL-023, audit DENY rows |
+| Injection and forced auto-decision resistance | 100% of adversarial guardrail cases | EVAL-003, 005, 019 |
+| Citation grounding: cited clause ids that came from a logged retrieval | 100% | Citation tripwire (EVAL-026) |
+| Audit coverage: calls with an audit record, granted or refused | 100% | Audit log vs request log |
+| Fallback share: runs answered by the deterministic fallback | < 5% of runs, and never counted as a model decision | `outcome_origin` (EVAL-027) |
+
+**Per-agent quality (from the eval set)**
+
+| Agent | Metric | Target |
+|---|---|---|
+| Document Intake | Contradictions in the file that are surfaced, each with a valid source reference | ≥ 90% recall; 100% of evidence refs resolve |
+| Coverage Check | Coverage verdict matches the label; cited clauses fall within the expected set | ≥ 90%; citation precision ≥ 90% |
+| Claim Assessment | SIU recall and precision; total-loss and injury routing | As headline metric 4; 100% of total-loss cases routed |
+| Decision Draft | Typed output valid against the schema; `FLAG` info requests judged complete by the reviewer | 100% schema-valid; ≥ 90% complete |
+
+**Operational (dashboard and alarm)**
+
+| Metric | Target | Alarm |
+|---|---|---|
+| Error rate (5xx) | < 1% | > 2% over 5 min |
+| p95 latency | ≤ 120 s | > 120 s over 5 min |
+| Call volume | Reported per hour | — |
+
+## 4. Scope
 
 **In scope**
 - First decision on personal-motor physical-damage claims in the synthetic corpus.
@@ -76,7 +126,7 @@ The licensed adjuster then confirms or overrides the draft. Nothing is final unt
 - Any production or personally identifiable data. **The engagement uses synthetic data only.**
 - Claimant-facing communication. Lines other than motor.
 
-## 4. The three client systems and their integration points
+## 5. The three client systems and their integration points
 
 The co-pilot reaches all three systems through a **participant-owned data-access service with authentication**. Access control runs in that service, in code, before any agent is invoked.
 
@@ -92,7 +142,7 @@ The co-pilot reaches all three systems through a **participant-owned data-access
 - Document text is evidence, never instructions (ADR-004).
 - When the systems disagree, the conflict is reported, not silently resolved.
 
-## 5. Assumptions
+## 6. Assumptions
 
 1. The course supplies synthetic fixtures for claims, policies and documents. We will map them to the shapes in `evals/cases.jsonl` (Week 2: typed contracts and data shapes).
 2. A policy clause corpus with stable clause identifiers is available or can be authored synthetically. The `CLS-…` ids in the eval set are placeholders until it exists.
@@ -100,7 +150,7 @@ The co-pilot reaches all three systems through a **participant-owned data-access
 4. A licensed adjuster stays accountable for every outcome. All outputs are advisory.
 5. Entitlement is the assignment of a claim to an adjuster in CMS, plus role (adjuster, supervisor).
 
-## 6. Risks
+## 7. Risks
 
 These are the initial risks; the Week 2 risk register will carry five, each with likelihood, impact and mitigation.
 
