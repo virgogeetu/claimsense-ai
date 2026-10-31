@@ -8,7 +8,7 @@ Licensed adjusters do every first pass by hand across three systems that don't t
 ## 2. Scope of work & deliverables
 | Deliverable | Description | Milestone |
 |---|---|---|
-| Discovery pack | Charter, RACI, success criteria, DECISIONS.md, 20 eval cases | M1 (done) |
+| Discovery pack | Charter, RACI, success criteria, DECISIONS.md, 29 eval cases (Clear / Edge / Adversarial) | M1 (done) |
 | Design pack | This SoW, architecture, pricing, risk register, typed contracts, synthetic data, AWS account provisioned | M2 |
 | Four-agent pipeline | Document Intake, Coverage Check, Claim Assessment and Decision Draft on the OpenAI Agents SDK with strict typed outputs; coverage cites retrieved clause ids; all four outcomes; model output distinguishable from fallback | M3 |
 | Containers + CI gate | Stack starts with one command; a failing eval gate blocks the image push | M3 |

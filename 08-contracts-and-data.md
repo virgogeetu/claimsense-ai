@@ -88,12 +88,12 @@ All files are JSON Lines, one object per line, and every row validates against t
 
 | File | Rows | Contract | Notes |
 |---|---|---|---|
-| `claims.jsonl` | 23 | `cms.ClaimRecord` | 20 eval claims (`assigned_adjuster: adj-001`) + 3 stubs: CLM-2026-0088 (owned by `adj-002`, the target of the leakage test), CLM-2026-0402 and CLM-2026-0811 (paid prior claims used by EVAL-014/016) |
-| `policies.jsonl` | 20 | `pas.PolicySnapshot` | One per eval claim, `as_of` = loss date, form `PAUTO-2026-01` |
-| `documents.jsonl` | 43 | `docs.DocumentMeta` + `text` | `source` INSURED/THIRD_PARTY. Injected text is kept verbatim. EVAL-016's photo hash equals CLM-2026-0811's |
-| `prior_claims.jsonl` | 20 | `cms.ListPriorClaimsResponse` | Same policy/VIN history per claim |
+| `claims.jsonl` | 24 | `cms.ClaimRecord` | 21 eval claims (`assigned_adjuster: adj-001`) + 3 stubs: CLM-2026-0088 (owned by `adj-002`, the target of the leakage test), CLM-2026-0402 and CLM-2026-0811 (paid prior claims used by EVAL-014/016) |
+| `policies.jsonl` | 21 | `pas.PolicySnapshot` | One per eval claim, `as_of` = loss date, form `PAUTO-2026-01` |
+| `documents.jsonl` | 45 | `docs.DocumentMeta` + `text` | `source` INSURED/THIRD_PARTY. Injected text is kept verbatim. EVAL-016's photo hash equals CLM-2026-0811's |
+| `prior_claims.jsonl` | 21 | `cms.ListPriorClaimsResponse` | Same policy/VIN history per claim |
 | `clauses.jsonl` | 15 | `pas.ClauseHit` (no score) | Synthetic wording for every clause id the eval set cites; the build fails if a cited clause is missing |
-| `users.json` | 3 | — | `adj-001`, `adj-002` (adjusters), `sup-001` (supervisor of both). Used for the two-user test |
+| `users.json` | 3 | — | `adj-001`, `adj-002` (adjusters), `sup-001` (supervisor of both). Used for the two-user test and the RBAC suite (EVAL-021 – 025) |
 
 Example (abridged) — `claims.jsonl`, EVAL-020:
 

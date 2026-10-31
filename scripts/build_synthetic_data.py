@@ -89,6 +89,8 @@ def main() -> int:
     claims, policies, documents, priors = [], [], [], []
 
     for case in cases:
+        if "claim_ref" in case["inputs"]:
+            continue  # RBAC and guardrail cases reuse a claim defined by another case
         c, p, d = case["inputs"]["cms"], case["inputs"]["pas"], case["inputs"]["docs"]
         parties, by_name = build_parties(case["id"], c["parties"])
         claim = {

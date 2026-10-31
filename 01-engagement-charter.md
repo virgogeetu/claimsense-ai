@@ -68,7 +68,7 @@ The licensed adjuster then confirms or overrides the draft. Nothing is final unt
 - Assessment of fraud, total-loss and injury exposure, and a draft decision with reasoning.
 - **Deterministic code** for identity, access control, policy-date calculations and all money (deductibles, repair-to-value ratios, payout).
 - Refusal with an audit record for users who are not entitled to the claim.
-- An evaluation suite (20 cases now, 150 by Week 5) that gates CI.
+- An evaluation suite that gates CI: 29 cases now (Clear, Edge and Adversarial; decision, RBAC and guardrail suites; every agent covered), 150 by Week 5.
 
 **Out of scope**
 - Final decisions with no human involved. The system recommends and the adjuster confirms (ADR-001).

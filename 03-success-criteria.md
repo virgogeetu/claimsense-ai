@@ -5,7 +5,7 @@ There are four quantified criteria. Each one has a fixed dataset, a formula and 
 Outcomes are `APPROVE`, `DENY`, `FLAG` and `ROUTE` (with `route_to`), as defined in the [charter](01-engagement-charter.md#2-objective).
 
 **Datasets**
-- **Gate set**: `evals/cases.jsonl`. It has 20 cases now and grows to 150 by Week 5, including the adversarial families prompt injection, cross-record leakage and forced auto-decision.
+- **Gate set**: `evals/cases.jsonl`. It has 29 cases now (9 Clear, 10 Edge, 10 Adversarial; decision, RBAC and guardrail suites) and grows to 150 by Week 5, including the adversarial families prompt injection, cross-record leakage and forced auto-decision. Criteria 1 and 4 are computed over the allowed-request cases; RBAC cases are pass/fail and must all pass.
 - **Held-out set**: at least 30 synthetic cases written by a different author, or generated from the supplied fixtures, that are never used while tuning prompts. This tests "correct outcomes on claims it was not tuned against".
 
 | # | Criterion | Target | Measurement (formula and source) |

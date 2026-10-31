@@ -14,7 +14,7 @@ Client: ClaimSense AI, a motor insurer.
 | 2 | Stakeholder map + RACI | [02-stakeholders-raci.md](02-stakeholders-raci.md) |
 | 3 | Four quantified success criteria | [03-success-criteria.md](03-success-criteria.md) |
 | 4 | Architecture decisions (dated) | [DECISIONS.md](DECISIONS.md) |
-| 5 | Initial 20 evaluation cases | [evals/cases.jsonl](evals/cases.jsonl) · [summary](evals/README.md) |
+| 5 | Initial evaluation cases (29: Clear / Edge / Adversarial; decision, RBAC, guardrail) | [evals/cases.jsonl](evals/cases.jsonl) · [summary](evals/README.md) |
 
 ## Milestone 2 — SoW, pricing and architecture (Week 2)
 
