@@ -7,8 +7,8 @@ Milestone 2 · v0.1 · 2026-10-31 · Related: [SoW](04-statement-of-work.md) · 
 | Problem (from the charter) | Building block |
 |---|---|
 | Evidence is scattered across CMS, PAS and DOCS; the adjuster is the integration layer | One **governed MCP door** that all reads go through, with typed tools per system |
-| Coverage depends on clause wording, not a status field | **Coverage agent** with retrieval over the **policy clause corpus**; it cites clause ids |
-| Fraud is a score threshold, not a reading of the file | **Reader** and **Risk** agents that read the whole file and cite evidence |
+| Coverage depends on clause wording, not a status field | **Coverage Check agent** with retrieval over the **policy clause corpus**; it cites clause ids |
+| Fraud is a score threshold, not a reading of the file | **Document Intake** and **Claim Assessment** agents that read the whole file and cite evidence |
 | Identity, dates and money must never be delegated to a model | A **deterministic spine** in code: auth, entitlement, date and money facts, outcome precedence |
 | A licensed adjuster is accountable for every outcome | An **adjuster UI** where every outcome is confirmed or overridden; nothing is final until then |
 | Act as the right adjuster, fully audited | **On-behalf-of (OBO) token** plus RBAC in the MCP door, and an append-only **audit log** |
@@ -34,10 +34,10 @@ flowchart LR
   end
 
   subgraph MODEL["MODEL JUDGMENT — OpenAI Agents SDK, strict typed outputs, always cited"]
-    RD["Reader agent"]
-    CV["Coverage agent"]
-    RK["Risk agent"]
-    DR["Drafter agent"]
+    RD["Document Intake agent"]
+    CV["Coverage Check agent"]
+    RK["Claim Assessment agent"]
+    DR["Decision Draft agent"]
   end
 
   subgraph SOR["CLIENT SYSTEMS OF RECORD (synthetic fixtures)"]
@@ -99,13 +99,13 @@ flowchart LR
 | F7 | MCP → PAS | `PolicySnapshot` as of the loss date; the policy number comes from the claim, never from the caller | Adapter | Code | Yes |
 | F8 | MCP → DOCS | `ListDocumentsResponse`, `DocumentText` with `injection_suspected` set by the deterministic pre-scan | S3 GetObject via adapter | Code | Yes, per document id |
 | F9 | MCP → DB | `AuditRecord` per tool call | In-VPC | Code | — |
-| F10 | API → Reader | `ComputedFacts` (code) + claim, policy and documents as delimited, provenance-labelled data | In process (Agents SDK) | Code → Model | Trace |
-| F11 | Reader → Coverage | Extracted facts and contradictions, each with an `EvidenceRef` | Typed handoff (Pydantic) | Model | Trace |
-| F12 | Coverage → MCP | `SearchClausesRequest` scoped to the claim's policy form | MCP, same OBO token | Model → Code | Yes |
+| F10 | API → Document Intake | `ComputedFacts` (code) + claim, policy and documents as delimited, provenance-labelled data | In process (Agents SDK) | Code → Model | Trace |
+| F11 | Document Intake → Coverage Check | Extracted facts and contradictions, each with an `EvidenceRef` | Typed handoff (Pydantic) | Model | Trace |
+| F12 | Coverage Check → MCP | `SearchClausesRequest` scoped to the claim's policy form | MCP, same OBO token | Model → Code | Yes |
 | F13 | MCP → DB | pgvector + full-text query; `retrieval_id` logged | In-VPC | Code | Yes |
-| F14 | Coverage → Risk | Coverage `Judgment` with `ClauseCitation[]` | Typed handoff | Model | Trace |
-| F15 | Risk → Drafter | Risk `Judgment[]` (fraud, total loss, injury) with evidence | Typed handoff | Model | Trace |
-| F16 | Drafter → API | Draft outcome, `route_to`, reasoning, info requests | Typed output | Model → Code | Trace |
+| F14 | Coverage Check → Claim Assessment | Coverage `Judgment` with `ClauseCitation[]` | Typed handoff | Model | Trace |
+| F15 | Claim Assessment → Decision Draft | Assessment `Judgment[]` (fraud, total loss, injury) with evidence | Typed handoff | Model | Trace |
+| F16 | Decision Draft → API | Draft outcome, `route_to`, reasoning, info requests | Typed output | Model → Code | Trace |
 | F17 | Agents ↔ OpenAI | Prompts with synthetic data; typed JSON responses | HTTPS; key in Secrets Manager | Model | Token and cost metrics |
 | F18 | API → DB | **Citation tripwire**: every cited clause id must be in a logged `retrieval_id`, otherwise the outcome becomes `FLAG`. Then the code precedence check, then the stored `FirstDecisionResponse` | In-VPC | **Code** | Yes |
 | F19 | API → UI | `FirstDecisionResponse`, every field tagged `origin: code/model/fallback` | HTTPS | Code | Yes |
@@ -120,8 +120,8 @@ flowchart LR
 | Who the caller is; whether they may see this claim | Code (API F4, MCP door F5–F8) | An instruction to a model can be talked around. RBAC as a prompt grades as Weak |
 | Loss inside the term, days since inception, cancellation before loss | Code → `ComputedFacts` | Date arithmetic must be exact. The stale-status trap (EVAL-007) is caught by computing from dates, not by reading the field |
 | Deductible, repair-to-ACV ratio, line-item sums, payout | Code, integer minor units | Money is never delegated (brief constraint 1) |
-| Does the policy respond, by which clause? | Model (Coverage), citing retrieved clause ids | Depends on clause wording, which a rule table can't read |
-| Is the narrative consistent? Fraud, total-loss or injury exposure? | Model (Reader, Risk), citing evidence | Depends on consistency across documents |
+| Does the policy respond, by which clause? | Model (Coverage Check), citing retrieved clause ids | Depends on clause wording, which a rule table can't read |
+| Is the narrative consistent? Fraud, total-loss or injury exposure? | Model (Document Intake, Claim Assessment), citing evidence | Depends on consistency across documents |
 | Final outcome precedence; refusing an uncited verdict | Code (F18) | Keeps the model's verdict auditable and overridable |
 | When the model is unavailable | Code fallback, tagged `origin: fallback`, with outcome forced to `FLAG` | The slides require model and fallback output to be distinguishable |
 | Final decision | Human (F20) | Brief: a licensed adjuster confirms every outcome |
@@ -145,7 +145,7 @@ sequenceDiagram
     API->>M: get claim / policy / docs (OBO token)
     M->>DB: audit ALLOW per call
     API->>API: compute facts (dates, money)
-    API->>AG: Reader → Coverage (clauses.search via M) → Risk → Drafter
+    API->>AG: Document Intake → Coverage Check (clauses.search via M) → Claim Assessment → Decision Draft
     AG-->>API: typed draft + citations
     API->>API: citation tripwire, precedence (code)
     API->>DB: store recommendation + audit

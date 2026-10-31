@@ -48,6 +48,17 @@ A licensed adjuster confirms every outcome. For a user who is not entitled to th
 
 **Precedence when signals conflict:** `ROUTE/SIU` > `DENY` > `ROUTE/TOTAL_LOSS`, `ROUTE/INJURY` > `FLAG` > `APPROVE`.
 
+**The four agents.** ClaimSense AI does the adjuster's first pass with four agents running in a fixed order on the OpenAI Agents SDK, each with a strict typed output (ADR-003). Before any agent runs, code checks who the caller is and whether they may see the claim, fetches the file from CMS, PAS and DOCS, and computes the dates and money. Agents never call the client systems themselves.
+
+| # | Agent | What it does (model judgment) | Reads | Hands on | What stays in code |
+|---|---|---|---|---|---|
+| 1 | **Document Intake** | Reads the whole file: claim narrative, policy and history, every document. Pulls out the facts and the contradictions between them, each tied to its source | Claim (CMS), policy snapshot (PAS), documents (DOCS) as data, plus the computed facts | Facts and contradictions, each with a source reference | Fetching the file, entitlement, injection pre-scan, date facts |
+| 2 | **Coverage Check** | Decides whether the policy responds to this loss by reading the clause wording, and cites the clause ids it retrieved | Facts from Document Intake; clause search over the policy clause corpus | Responds / does not respond / ambiguous, with clause citations | In-term, cancellation, vehicle and driver lookups; the citation tripwire |
+| 3 | **Claim Assessment** | Assesses fraud, total-loss and injury exposure from the consistency of the narrative across documents, citing evidence | Facts and the coverage judgment | Risk indicators with evidence | Repair-to-value ratio, line-item sums, duplicate-document hashes |
+| 4 | **Decision Draft** | Drafts the first decision, the reasoning in plain language, and any information requests | All of the above | Draft outcome (`APPROVE` / `DENY` / `FLAG` / `ROUTE`), reasoning, citations | Outcome precedence, payout figure, status `PENDING_ADJUSTER_CONFIRMATION` |
+
+The licensed adjuster then confirms or overrides the draft. Nothing is final until they do.
+
 ## 3. Scope
 
 **In scope**

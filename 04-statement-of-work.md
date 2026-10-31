@@ -10,7 +10,7 @@ Licensed adjusters do every first pass by hand across three systems that don't t
 |---|---|---|
 | Discovery pack | Charter, RACI, success criteria, DECISIONS.md, 20 eval cases | M1 (done) |
 | Design pack | This SoW, architecture, pricing, risk register, typed contracts, synthetic data, AWS account provisioned | M2 |
-| Four-agent pipeline | Reader, Coverage, Risk and Drafter on the OpenAI Agents SDK with strict typed outputs; coverage cites retrieved clause ids; all four outcomes; model output distinguishable from fallback | M3 |
+| Four-agent pipeline | Document Intake, Coverage Check, Claim Assessment and Decision Draft on the OpenAI Agents SDK with strict typed outputs; coverage cites retrieved clause ids; all four outcomes; model output distinguishable from fallback | M3 |
 | Containers + CI gate | Stack starts with one command; a failing eval gate blocks the image push | M3 |
 | Governed access | MCP door with OBO identity, RBAC on every route before any agent, audit record for every call, two-user test evidenced | M4 |
 | Proof & handover | 150-case eval suite with adversarial families; dashboard with alarm; incident drill and report; runbook (4 procedures); client demo; handover pack | M5 |

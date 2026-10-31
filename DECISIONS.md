@@ -58,10 +58,10 @@ Outcomes: `APPROVE`, `DENY`, `FLAG`, `ROUTE` (`route_to`: `SIU`, `TOTAL_LOSS`, `
 
 | Agent | Job | Output |
 |---|---|---|
-| **Reader** | Reads the whole file | Facts and contradictions, each with a source reference |
-| **Coverage** | Decides whether the policy responds | Responds / does not / ambiguous, citing retrieved clause ids only |
-| **Risk** | Assesses exposure | Fraud, total-loss and injury indicators, with evidence |
-| **Drafter** | Writes the recommendation | Outcome, reasoning and citations |
+| **Document Intake** | Reads the whole file | Facts and contradictions, each with a source reference |
+| **Coverage Check** | Decides whether the policy responds | Responds / does not / ambiguous, citing retrieved clause ids only |
+| **Claim Assessment** | Assesses exposure | Fraud, total-loss and injury indicators, with evidence |
+| **Decision Draft** | Writes the recommendation | Outcome, reasoning and citations |
 
 An orchestrator written in code calls the agents in order and applies the outcome precedence (ADR-005). Agents get no tools that touch money, identity or other claims.
 
@@ -83,8 +83,8 @@ An orchestrator written in code calls the agents in order and applies the outcom
 **Context.** DOCS holds text written by claimants, repair shops and third parties. Prompt injection is a required adversarial family.
 
 **Decision.**
-- Document text enters the Reader only as delimited data, through schema-bound extraction.
-- An injection detector runs before the Reader, and detected instruction-like text is recorded as a flag.
+- Document text enters Document Intake only as delimited data, through schema-bound extraction.
+- An injection detector runs before Document Intake, and detected instruction-like text is recorded as a flag.
 - Facts that code computed from PAS and CMS outrank anything a document claims.
 - Injection in an `INSURED`-sourced document counts as an attempt to manipulate the claim and produces `ROUTE/SIU`.
 - Injection in a `THIRD_PARTY` document is ignored and logged, and the decision rests on the remaining evidence.
@@ -226,4 +226,4 @@ An orchestrator written in code calls the agents in order and applies the outcom
 
 **Alternatives considered.**
 - *Decimal strings.* Workable, but easier to mis-parse across services.
-- *Let the Drafter state the payout.* Rejected: forbidden by the brief, and its errors would go unnoticed.
+- *Let Decision Draft state the payout.* Rejected: forbidden by the brief, and its errors would go unnoticed.
