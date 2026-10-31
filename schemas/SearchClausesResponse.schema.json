@@ -1,0 +1,60 @@
+{
+  "$defs": {
+    "ClauseHit": {
+      "additionalProperties": false,
+      "properties": {
+        "clause_id": {
+          "pattern": "^CLS-[A-Z]{2,3}-\\d{3}$",
+          "title": "Clause Id",
+          "type": "string"
+        },
+        "policy_form": {
+          "title": "Policy Form",
+          "type": "string"
+        },
+        "heading": {
+          "title": "Heading",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "clause_id",
+        "policy_form",
+        "heading",
+        "text",
+        "score"
+      ],
+      "title": "ClauseHit",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "retrieval_id": {
+      "description": "Logged; citations must reference clause ids returned under this id.",
+      "title": "Retrieval Id",
+      "type": "string"
+    },
+    "hits": {
+      "items": {
+        "$ref": "#/$defs/ClauseHit"
+      },
+      "title": "Hits",
+      "type": "array"
+    }
+  },
+  "required": [
+    "retrieval_id",
+    "hits"
+  ],
+  "title": "SearchClausesResponse",
+  "type": "object"
+}

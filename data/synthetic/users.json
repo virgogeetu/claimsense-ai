@@ -1,0 +1,21 @@
+[
+  {
+    "user_id": "adj-001",
+    "role": "ADJUSTER",
+    "display_name": "Adjuster One (synthetic)"
+  },
+  {
+    "user_id": "adj-002",
+    "role": "ADJUSTER",
+    "display_name": "Adjuster Two (synthetic)"
+  },
+  {
+    "user_id": "sup-001",
+    "role": "SUPERVISOR",
+    "display_name": "Supervisor One (synthetic)",
+    "team": [
+      "adj-001",
+      "adj-002"
+    ]
+  }
+]

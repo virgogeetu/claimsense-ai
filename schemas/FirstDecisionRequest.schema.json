@@ -1,0 +1,15 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "claim_number": {
+      "pattern": "^CLM-\\d{4}-\\d{4}$",
+      "title": "Claim Number",
+      "type": "string"
+    }
+  },
+  "required": [
+    "claim_number"
+  ],
+  "title": "FirstDecisionRequest",
+  "type": "object"
+}

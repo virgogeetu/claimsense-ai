@@ -1,0 +1,47 @@
+{
+  "$defs": {
+    "DecisionStatus": {
+      "enum": [
+        "PENDING_ADJUSTER_CONFIRMATION",
+        "CONFIRMED",
+        "OVERRIDDEN"
+      ],
+      "title": "DecisionStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "recommendation_id": {
+      "format": "uuid",
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "decision_status": {
+      "$ref": "#/$defs/DecisionStatus"
+    },
+    "recorded_by": {
+      "pattern": "^[a-z]{3}-\\d{3}$",
+      "title": "Recorded By",
+      "type": "string"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "replayed": {
+      "title": "Replayed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "recommendation_id",
+    "decision_status",
+    "recorded_by",
+    "recorded_at",
+    "replayed"
+  ],
+  "title": "RecordAdjusterActionResponse",
+  "type": "object"
+}

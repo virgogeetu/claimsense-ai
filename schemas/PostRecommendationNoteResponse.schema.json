@@ -1,0 +1,38 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "claim_number": {
+      "pattern": "^CLM-\\d{4}-\\d{4}$",
+      "title": "Claim Number",
+      "type": "string"
+    },
+    "recommendation_id": {
+      "format": "uuid",
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "note_id": {
+      "title": "Note Id",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "replayed": {
+      "description": "True when this is the stored result of an earlier identical call.",
+      "title": "Replayed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "claim_number",
+    "recommendation_id",
+    "note_id",
+    "created_at",
+    "replayed"
+  ],
+  "title": "PostRecommendationNoteResponse",
+  "type": "object"
+}

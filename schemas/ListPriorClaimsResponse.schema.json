@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "ClaimStatus": {
+      "enum": [
+        "OPEN",
+        "CLOSED_PAID",
+        "CLOSED_DENIED"
+      ],
+      "title": "ClaimStatus",
+      "type": "string"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_minor": {
+          "description": "Integer minor units, e.g. cents. Never a float.",
+          "title": "Amount Minor",
+          "type": "integer"
+        },
+        "currency": {
+          "default": "USD",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount_minor"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "PriorClaim": {
+      "additionalProperties": false,
+      "properties": {
+        "claim_number": {
+          "pattern": "^CLM-\\d{4}-\\d{4}$",
+          "title": "Claim Number",
+          "type": "string"
+        },
+        "loss_date": {
+          "format": "date",
+          "title": "Loss Date",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ClaimStatus"
+        },
+        "paid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "damage_summary": {
+          "title": "Damage Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim_number",
+        "loss_date",
+        "status",
+        "damage_summary"
+      ],
+      "title": "PriorClaim",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "claim_number": {
+      "pattern": "^CLM-\\d{4}-\\d{4}$",
+      "title": "Claim Number",
+      "type": "string"
+    },
+    "prior_claims": {
+      "items": {
+        "$ref": "#/$defs/PriorClaim"
+      },
+      "title": "Prior Claims",
+      "type": "array"
+    }
+  },
+  "required": [
+    "claim_number",
+    "prior_claims"
+  ],
+  "title": "ListPriorClaimsResponse",
+  "type": "object"
+}

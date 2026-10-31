@@ -1,0 +1,231 @@
+{
+  "$defs": {
+    "Channel": {
+      "enum": [
+        "PHONE",
+        "WEB",
+        "APP",
+        "AGENT"
+      ],
+      "title": "Channel",
+      "type": "string"
+    },
+    "ClaimStatus": {
+      "enum": [
+        "OPEN",
+        "CLOSED_PAID",
+        "CLOSED_DENIED"
+      ],
+      "title": "ClaimStatus",
+      "type": "string"
+    },
+    "InjuryReport": {
+      "additionalProperties": false,
+      "properties": {
+        "party_id": {
+          "title": "Party Id",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "party_id",
+        "description"
+      ],
+      "title": "InjuryReport",
+      "type": "object"
+    },
+    "LossType": {
+      "enum": [
+        "COLLISION",
+        "COMPREHENSIVE_GLASS",
+        "COMPREHENSIVE_HAIL",
+        "COMPREHENSIVE_THEFT",
+        "COMPREHENSIVE_OTHER"
+      ],
+      "title": "LossType",
+      "type": "string"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_minor": {
+          "description": "Integer minor units, e.g. cents. Never a float.",
+          "title": "Amount Minor",
+          "type": "integer"
+        },
+        "currency": {
+          "default": "USD",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount_minor"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "Party": {
+      "additionalProperties": false,
+      "properties": {
+        "party_id": {
+          "title": "Party Id",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/PartyRole"
+        },
+        "display_name": {
+          "description": "Synthetic name only.",
+          "title": "Display Name",
+          "type": "string"
+        },
+        "address_token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Opaque hash of a synthetic address; equal tokens mean same address.",
+          "title": "Address Token"
+        }
+      },
+      "required": [
+        "party_id",
+        "role",
+        "display_name"
+      ],
+      "title": "Party",
+      "type": "object"
+    },
+    "PartyRole": {
+      "enum": [
+        "INSURED",
+        "INSURED_DRIVER",
+        "DRIVER",
+        "OTHER_DRIVER",
+        "PASSENGER",
+        "WITNESS"
+      ],
+      "title": "PartyRole",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "claim_number": {
+      "pattern": "^CLM-\\d{4}-\\d{4}$",
+      "title": "Claim Number",
+      "type": "string"
+    },
+    "policy_number": {
+      "pattern": "^PA-\\d{6}$",
+      "title": "Policy Number",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/ClaimStatus"
+    },
+    "loss_date": {
+      "format": "date",
+      "title": "Loss Date",
+      "type": "string"
+    },
+    "loss_time": {
+      "anyOf": [
+        {
+          "format": "time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Loss Time"
+    },
+    "report_date": {
+      "format": "date",
+      "title": "Report Date",
+      "type": "string"
+    },
+    "loss_type": {
+      "$ref": "#/$defs/LossType"
+    },
+    "loss_description": {
+      "title": "Loss Description",
+      "type": "string"
+    },
+    "vehicle_vin": {
+      "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+      "title": "Vehicle Vin",
+      "type": "string"
+    },
+    "reported_amount": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Money"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "channel": {
+      "$ref": "#/$defs/Channel"
+    },
+    "parties": {
+      "items": {
+        "$ref": "#/$defs/Party"
+      },
+      "title": "Parties",
+      "type": "array"
+    },
+    "injuries_reported": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/InjuryReport"
+      },
+      "title": "Injuries Reported",
+      "type": "array"
+    },
+    "assigned_adjuster": {
+      "description": "Entitlement source: who may read this claim.",
+      "pattern": "^[a-z]{3}-\\d{3}$",
+      "title": "Assigned Adjuster",
+      "type": "string"
+    },
+    "record_version": {
+      "description": "Increments on every CMS update; part of the recommendation cache key.",
+      "minimum": 1,
+      "title": "Record Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "claim_number",
+    "policy_number",
+    "status",
+    "loss_date",
+    "report_date",
+    "loss_type",
+    "loss_description",
+    "vehicle_vin",
+    "channel",
+    "parties",
+    "assigned_adjuster",
+    "record_version"
+  ],
+  "title": "ClaimRecord",
+  "type": "object"
+}

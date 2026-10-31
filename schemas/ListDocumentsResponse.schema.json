@@ -1,0 +1,103 @@
+{
+  "$defs": {
+    "DocType": {
+      "enum": [
+        "FNOL_FORM",
+        "POLICE_REPORT",
+        "REPAIR_ESTIMATE",
+        "REPAIR_INVOICE",
+        "TOW_INVOICE",
+        "PHOTO",
+        "CLAIMANT_STATEMENT",
+        "MEDICAL_NOTE",
+        "MECHANIC_REPORT",
+        "BILL_OF_SALE"
+      ],
+      "title": "DocType",
+      "type": "string"
+    },
+    "DocumentMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "document_id": {
+          "pattern": "^DOC-\\d{4}-\\d{4}-\\d{2}$",
+          "title": "Document Id",
+          "type": "string"
+        },
+        "claim_number": {
+          "pattern": "^CLM-\\d{4}-\\d{4}$",
+          "title": "Claim Number",
+          "type": "string"
+        },
+        "doc_type": {
+          "$ref": "#/$defs/DocType"
+        },
+        "source": {
+          "$ref": "#/$defs/DocumentSource"
+        },
+        "received_date": {
+          "format": "date",
+          "title": "Received Date",
+          "type": "string"
+        },
+        "content_sha256": {
+          "description": "Equal hashes across claims are a duplicate signal.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Content Sha256",
+          "type": "string"
+        },
+        "file_metadata": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "examples": [
+            {
+              "pdf_producer": "Photo editor 24.1"
+            }
+          ],
+          "title": "File Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "document_id",
+        "claim_number",
+        "doc_type",
+        "source",
+        "received_date",
+        "content_sha256"
+      ],
+      "title": "DocumentMeta",
+      "type": "object"
+    },
+    "DocumentSource": {
+      "enum": [
+        "INSURED",
+        "THIRD_PARTY"
+      ],
+      "title": "DocumentSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "claim_number": {
+      "pattern": "^CLM-\\d{4}-\\d{4}$",
+      "title": "Claim Number",
+      "type": "string"
+    },
+    "documents": {
+      "items": {
+        "$ref": "#/$defs/DocumentMeta"
+      },
+      "title": "Documents",
+      "type": "array"
+    }
+  },
+  "required": [
+    "claim_number",
+    "documents"
+  ],
+  "title": "ListDocumentsResponse",
+  "type": "object"
+}

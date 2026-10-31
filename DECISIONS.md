@@ -137,3 +137,93 @@ An orchestrator written in code calls the agents in order and applies the outcom
 **Alternatives considered.**
 - *Build the full suite in Week 5.* Rejected: regressions from Weeks 3–4 would go unseen.
 - *Rely on manual spot checks.* Rejected: not reproducible on the submitted commit, which acceptance criterion 4 requires.
+
+---
+
+## ADR-007 — One governed MCP door with on-behalf-of identity; agents never touch client systems
+
+**Date:** 2026-10-31 · **Status:** Accepted
+
+**Context.** The brief requires controlled access to client systems through a participant-owned service with authentication. Access control must be code that runs before any agent, and every call must be audited. The course reference architecture puts one governed MCP door in front of all systems.
+
+**Decision.**
+- A custom MCP server (ECS Fargate) exposes typed read tools for CMS, PAS and DOCS, plus `clauses.search`.
+- The API checks entitlement in code first, then mints a 5-minute, KMS-signed OBO token (`sub` = adjuster, `act` = orchestrator, `claim` = one claim number).
+- The door checks the token on every tool call, refuses any resource that resolves to another claim, runs the injection pre-scan on documents, and writes an `AuditRecord` for every call.
+- The **orchestrator (code)** fetches the file and passes it to the agents as data. The only tool an agent holds is `clauses.search`, through the same door and token.
+
+**Reason.**
+- There is one place to enforce and prove least privilege, with RBAC in code and never in a prompt.
+- With no data tools and no write tools, an injected agent has nothing to exfiltrate to.
+- The claim-scoped token makes cross-record leakage structurally impossible, not just discouraged (EVAL-011).
+
+**Alternatives considered.**
+- *Give agents MCP tools for CMS, PAS and DOCS.* Rejected: a larger injection blast radius, and harder to bound what an agent reads.
+- *Agents call REST APIs directly with a service account.* Rejected: a standing credential, and no single audit point.
+- *API Gateway authorisers only.* Rejected: route-level only, with no per-tool, per-resource check or document pre-scan.
+
+---
+
+## ADR-008 — AWS runtime: ECS Fargate, RDS PostgreSQL with pgvector, Cognito
+
+**Date:** 2026-10-31 · **Status:** Accepted
+
+**Context.** The brief requires containers, AWS hosting with observability and recovery, a searchable clause corpus with source attribution, and a deployed frontend. The pilot runs for five weeks with a small team.
+
+**Decision.**
+- **Compute:** ECS Fargate services (API, MCP door, synthetic system adapters) behind an HTTPS ALB.
+- **Data:** a single RDS PostgreSQL instance holds recommendations, actions, idempotency records, the append-only audit log and the clause index (pgvector plus full-text).
+- **Identity:** Cognito user pool for adjusters.
+- **Frontend:** S3 + CloudFront.
+- **Images:** ECR, pushed only after the eval gate passes. CI uses GitHub Actions with OIDC.
+
+**Reason.**
+- Postgres keeps the audit log, idempotency records and the writes they protect in one transaction.
+- pgvector gives full control of clause ids and `retrieval_id` logging, which the citation tripwire needs.
+- Fargate avoids cluster operations, and suits long multi-agent runs and an MCP server better than Lambda.
+
+**Alternatives considered.**
+- *Lambda.* Rejected: cold starts and the 15-minute limit for a four-agent run; awkward for a streaming MCP server.
+- *EKS.* Rejected: too much operational overhead for five weeks.
+- *Bedrock Knowledge Base, OpenAI vector store or OpenSearch for retrieval.* Rejected for now: less control over clause-id attribution, and extra cost and a subprocessor for a 15–500-clause corpus. We revisit if the corpus passes ~50k chunks.
+- *DynamoDB.* Rejected: transactional audit plus idempotency plus write is harder to get right.
+
+---
+
+## ADR-009 — Idempotency on every write; one terminal action per recommendation
+
+**Date:** 2026-10-31 · **Status:** Accepted
+
+**Context.** Milestone 2 requires idempotency rules for any write. Adjuster UIs retry, and networks drop responses. A duplicate CONFIRM/OVERRIDE, or two recommendations for an unchanged claim, would corrupt the confirmation-rate metric and the audit trail.
+
+**Decision.**
+- **Recommendation creation:** keyed on a derived hash of claim version, policy snapshot, document hashes and pipeline version.
+- **Adjuster action:** takes a client `Idempotency-Key`, with a unique index on `recommendation_id`. The same key and payload replays the stored response; the same key with a different payload → 409; a second different action → 409.
+- **CMS note write (Phase 2):** uses a key plus optimistic concurrency on `record_version`.
+- **Audit rows:** deduplicated on (`request_id`, `action`, `resource`).
+- Idempotency records are written in the same transaction as the write. Full rules: [08-contracts-and-data.md §4](08-contracts-and-data.md).
+
+**Reason.** Retries become safe, model cost isn't paid twice for the same file, and every metric is computed from exactly one terminal action per recommendation.
+
+**Alternatives considered.**
+- *Client-side de-duplication only.* Rejected: it can't be trusted.
+- *Last-write-wins on actions.* Rejected: a later click could silently change a confirmed decision.
+
+---
+
+## ADR-010 — Money as integer minor units; deterministic facts as a typed `ComputedFacts` block
+
+**Date:** 2026-10-31 · **Status:** Accepted
+
+**Context.** The brief forbids delegating monetary calculations or policy dates to a model. The slides add that model and deterministic output must be distinguishable.
+
+**Decision.**
+- All money is `Money{amount_minor:int, currency}`; ratios are integer basis points.
+- Code computes `ComputedFacts` before any agent runs: in-term, cancellation, listing, deductible, repair-to-ACV ratio, line-item gap, payout. Agents receive these as read-only facts; their outputs have no money fields to write into.
+- Any money shown to the adjuster comes from `ComputedFacts`.
+
+**Reason.** It removes float rounding, and models can't do arithmetic on payouts. It also makes "who computed this number?" answerable from the schema alone.
+
+**Alternatives considered.**
+- *Decimal strings.* Workable, but easier to mis-parse across services.
+- *Let the Drafter state the payout.* Rejected: forbidden by the brief, and its errors would go unnoticed.

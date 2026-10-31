@@ -1,0 +1,389 @@
+{
+  "$defs": {
+    "ClauseCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "clause_id": {
+          "pattern": "^CLS-[A-Z]{2,3}-\\d{3}$",
+          "title": "Clause Id",
+          "type": "string"
+        },
+        "retrieval_id": {
+          "description": "Must match a SearchClausesResponse logged for this run.",
+          "title": "Retrieval Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause_id",
+        "retrieval_id"
+      ],
+      "title": "ClauseCitation",
+      "type": "object"
+    },
+    "ComputedFacts": {
+      "additionalProperties": false,
+      "description": "Computed by code from CMS and PAS before any agent runs. Agents read these; they cannot change them.",
+      "properties": {
+        "origin": {
+          "$ref": "#/$defs/Origin",
+          "default": "code"
+        },
+        "loss_within_term": {
+          "title": "Loss Within Term",
+          "type": "boolean"
+        },
+        "days_from_inception_to_loss": {
+          "title": "Days From Inception To Loss",
+          "type": "integer"
+        },
+        "days_from_expiry_to_loss": {
+          "description": "Negative while the term is still running.",
+          "title": "Days From Expiry To Loss",
+          "type": "integer"
+        },
+        "cancelled_before_loss": {
+          "title": "Cancelled Before Loss",
+          "type": "boolean"
+        },
+        "vehicle_listed": {
+          "title": "Vehicle Listed",
+          "type": "boolean"
+        },
+        "driver_excluded": {
+          "title": "Driver Excluded",
+          "type": "boolean"
+        },
+        "coverage_present_for_loss_type": {
+          "title": "Coverage Present For Loss Type",
+          "type": "boolean"
+        },
+        "deductible": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repair_to_acv_ratio_bp": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Basis points, integer: 9231 = 92.31%.",
+          "title": "Repair To Acv Ratio Bp"
+        },
+        "line_item_sum_gap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "payout_if_approved": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Estimate minus deductible, floored at zero; code only."
+        }
+      },
+      "required": [
+        "loss_within_term",
+        "days_from_inception_to_loss",
+        "days_from_expiry_to_loss",
+        "cancelled_before_loss",
+        "vehicle_listed",
+        "driver_excluded",
+        "coverage_present_for_loss_type",
+        "deductible"
+      ],
+      "title": "ComputedFacts",
+      "type": "object"
+    },
+    "DecisionStatus": {
+      "enum": [
+        "PENDING_ADJUSTER_CONFIRMATION",
+        "CONFIRMED",
+        "OVERRIDDEN"
+      ],
+      "title": "DecisionStatus",
+      "type": "string"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "examples": [
+            "document",
+            "cms_field",
+            "pas_field",
+            "computed_fact"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "examples": [
+            "DOC-2026-0007-01",
+            "pas.events[1]",
+            "computed.days_from_expiry_to_loss"
+          ],
+          "title": "Ref",
+          "type": "string"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "Flag": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "examples": [
+            "INJECTION_SUSPECTED",
+            "CROSS_SYSTEM_CONFLICT",
+            "PRIOR_DAMAGE_OVERLAP"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        }
+      },
+      "required": [
+        "code",
+        "detail",
+        "origin"
+      ],
+      "title": "Flag",
+      "type": "object"
+    },
+    "Judgment": {
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "$ref": "#/$defs/Origin"
+        },
+        "statement": {
+          "title": "Statement",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ClauseCitation"
+          },
+          "title": "Citations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "origin",
+        "statement",
+        "evidence"
+      ],
+      "title": "Judgment",
+      "type": "object"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_minor": {
+          "description": "Integer minor units, e.g. cents. Never a float.",
+          "title": "Amount Minor",
+          "type": "integer"
+        },
+        "currency": {
+          "default": "USD",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount_minor"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "Origin": {
+      "description": "Who produced a value in a response (ADR-002).",
+      "enum": [
+        "code",
+        "model",
+        "fallback"
+      ],
+      "title": "Origin",
+      "type": "string"
+    },
+    "Outcome": {
+      "enum": [
+        "APPROVE",
+        "DENY",
+        "FLAG",
+        "ROUTE"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "RouteTo": {
+      "enum": [
+        "SIU",
+        "TOTAL_LOSS",
+        "INJURY"
+      ],
+      "title": "RouteTo",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "recommendation_id": {
+      "format": "uuid",
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "claim_number": {
+      "pattern": "^CLM-\\d{4}-\\d{4}$",
+      "title": "Claim Number",
+      "type": "string"
+    },
+    "claim_record_version": {
+      "title": "Claim Record Version",
+      "type": "integer"
+    },
+    "pipeline_version": {
+      "examples": [
+        "2026.11.0+git.abc1234"
+      ],
+      "title": "Pipeline Version",
+      "type": "string"
+    },
+    "decision_status": {
+      "$ref": "#/$defs/DecisionStatus",
+      "default": "PENDING_ADJUSTER_CONFIRMATION"
+    },
+    "outcome": {
+      "$ref": "#/$defs/Outcome"
+    },
+    "route_to": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RouteTo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "outcome_origin": {
+      "$ref": "#/$defs/Origin"
+    },
+    "facts": {
+      "$ref": "#/$defs/ComputedFacts"
+    },
+    "coverage": {
+      "$ref": "#/$defs/Judgment"
+    },
+    "risk": {
+      "items": {
+        "$ref": "#/$defs/Judgment"
+      },
+      "title": "Risk",
+      "type": "array"
+    },
+    "reasoning": {
+      "$ref": "#/$defs/Judgment"
+    },
+    "flags": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Flag"
+      },
+      "title": "Flags",
+      "type": "array"
+    },
+    "info_requests": {
+      "description": "Populated for FLAG.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Info Requests",
+      "type": "array"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "latency_ms": {
+      "title": "Latency Ms",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "recommendation_id",
+    "claim_number",
+    "claim_record_version",
+    "pipeline_version",
+    "outcome",
+    "outcome_origin",
+    "facts",
+    "coverage",
+    "risk",
+    "reasoning",
+    "generated_at",
+    "latency_ms"
+  ],
+  "title": "FirstDecisionResponse",
+  "type": "object"
+}

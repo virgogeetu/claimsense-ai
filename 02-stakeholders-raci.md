@@ -1,6 +1,6 @@
 # Stakeholder Map & RACI — ClaimSense AI
 
-Client: `[CLIENT]`, a motor insurer (placeholder). Names are TBD and get filled in at Week 1 review. Roles are listed below.
+Client: ClaimSense AI, a motor insurer. Roles are listed below.
 
 ## 1. Key roles
 

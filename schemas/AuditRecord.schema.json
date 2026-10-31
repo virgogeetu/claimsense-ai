@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "AuditDecision": {
+      "enum": [
+        "ALLOW",
+        "DENY"
+      ],
+      "title": "AuditDecision",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Append-only. Written for every call, granted or refused, before the response returns.",
+  "properties": {
+    "audit_id": {
+      "format": "uuid",
+      "title": "Audit Id",
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+    },
+    "user_id": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z]{3}-\\d{3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "None only when the token itself was invalid.",
+      "title": "User Id"
+    },
+    "action": {
+      "examples": [
+        "decision.create",
+        "cms.get_claim",
+        "docs.get_document_text",
+        "decision.record_action"
+      ],
+      "title": "Action",
+      "type": "string"
+    },
+    "resource": {
+      "examples": [
+        "claim:CLM-2026-0007",
+        "document:DOC-2026-0007-01"
+      ],
+      "title": "Resource",
+      "type": "string"
+    },
+    "decision": {
+      "$ref": "#/$defs/AuditDecision"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "examples": [
+        "NOT_ASSIGNED",
+        "TOKEN_EXPIRED"
+      ],
+      "title": "Reason"
+    },
+    "recommendation_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Recommendation Id"
+    },
+    "document_ids": {
+      "default": [],
+      "items": {
+        "pattern": "^DOC-\\d{4}-\\d{4}-\\d{2}$",
+        "type": "string"
+      },
+      "title": "Document Ids",
+      "type": "array"
+    },
+    "on_date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "On Date"
+    }
+  },
+  "required": [
+    "audit_id",
+    "request_id",
+    "at",
+    "user_id",
+    "action",
+    "resource",
+    "decision"
+  ],
+  "title": "AuditRecord",
+  "type": "object"
+}

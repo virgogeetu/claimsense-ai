@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "description": "WRITE (Phase 2). Idempotent: see docs 08-contracts-and-data.md \u00a7Idempotency.\n\nThe (claim_number, recommendation_id) pair is the natural key; idempotency_key\ndeduplicates retries of the same call.",
+  "properties": {
+    "idempotency_key": {
+      "format": "uuid",
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "claim_number": {
+      "pattern": "^CLM-\\d{4}-\\d{4}$",
+      "title": "Claim Number",
+      "type": "string"
+    },
+    "recommendation_id": {
+      "format": "uuid",
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "expected_record_version": {
+      "description": "Optimistic concurrency: rejected if the claim changed since the recommendation.",
+      "minimum": 1,
+      "title": "Expected Record Version",
+      "type": "integer"
+    },
+    "note_text": {
+      "maxLength": 4000,
+      "title": "Note Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "idempotency_key",
+    "claim_number",
+    "recommendation_id",
+    "expected_record_version",
+    "note_text"
+  ],
+  "title": "PostRecommendationNoteRequest",
+  "type": "object"
+}

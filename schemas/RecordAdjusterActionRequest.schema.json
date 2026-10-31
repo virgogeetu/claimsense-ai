@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "AdjusterAction": {
+      "enum": [
+        "CONFIRM",
+        "OVERRIDE"
+      ],
+      "title": "AdjusterAction",
+      "type": "string"
+    },
+    "Outcome": {
+      "enum": [
+        "APPROVE",
+        "DENY",
+        "FLAG",
+        "ROUTE"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "RouteTo": {
+      "enum": [
+        "SIU",
+        "TOTAL_LOSS",
+        "INJURY"
+      ],
+      "title": "RouteTo",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "WRITE. Idempotent on idempotency_key; one terminal action per recommendation_id.",
+  "properties": {
+    "idempotency_key": {
+      "format": "uuid",
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "recommendation_id": {
+      "format": "uuid",
+      "title": "Recommendation Id",
+      "type": "string"
+    },
+    "action": {
+      "$ref": "#/$defs/AdjusterAction"
+    },
+    "final_outcome": {
+      "$ref": "#/$defs/Outcome"
+    },
+    "final_route_to": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RouteTo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "override_reason_code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Required when action is OVERRIDE.",
+      "title": "Override Reason Code"
+    },
+    "comment": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Comment"
+    }
+  },
+  "required": [
+    "idempotency_key",
+    "recommendation_id",
+    "action",
+    "final_outcome"
+  ],
+  "title": "RecordAdjusterActionRequest",
+  "type": "object"
+}

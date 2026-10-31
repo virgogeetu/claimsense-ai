@@ -1,0 +1,311 @@
+{
+  "$defs": {
+    "Coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/CoverageCode"
+        },
+        "deductible": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "limit_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "100/300/50"
+          ],
+          "title": "Limit Text"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
+    "CoverageCode": {
+      "enum": [
+        "COLLISION",
+        "COMPREHENSIVE",
+        "LIABILITY"
+      ],
+      "title": "CoverageCode",
+      "type": "string"
+    },
+    "Endorsement": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/EndorsementStatus"
+        },
+        "requested_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requested Date"
+        },
+        "effective_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Date"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "status",
+        "text"
+      ],
+      "title": "Endorsement",
+      "type": "object"
+    },
+    "EndorsementStatus": {
+      "enum": [
+        "ACTIVE",
+        "PENDING"
+      ],
+      "title": "EndorsementStatus",
+      "type": "string"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_minor": {
+          "description": "Integer minor units, e.g. cents. Never a float.",
+          "title": "Amount Minor",
+          "type": "integer"
+        },
+        "currency": {
+          "default": "USD",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount_minor"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "PaymentStatus": {
+      "enum": [
+        "CURRENT",
+        "RETURNED_NSF",
+        "CANCELLED_NONPAYMENT"
+      ],
+      "title": "PaymentStatus",
+      "type": "string"
+    },
+    "PolicyEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "event": {
+          "$ref": "#/$defs/PolicyEventType"
+        }
+      },
+      "required": [
+        "date",
+        "event"
+      ],
+      "title": "PolicyEvent",
+      "type": "object"
+    },
+    "PolicyEventType": {
+      "enum": [
+        "BOUND_ONLINE",
+        "ISSUED",
+        "EFFECTIVE",
+        "RENEWAL_OFFERED",
+        "RENEWED",
+        "NOTICE_OF_CANCELLATION",
+        "CANCELLED_NONPAYMENT",
+        "REINSTATED",
+        "PAYMENT_RECEIVED",
+        "PAYMENT_RETURNED_NSF"
+      ],
+      "title": "PolicyEventType",
+      "type": "string"
+    },
+    "PolicyStatus": {
+      "enum": [
+        "ACTIVE",
+        "CANCELLED",
+        "EXPIRED"
+      ],
+      "title": "PolicyStatus",
+      "type": "string"
+    },
+    "Vehicle": {
+      "additionalProperties": false,
+      "properties": {
+        "vin": {
+          "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+          "title": "Vin",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "added_date": {
+          "format": "date",
+          "title": "Added Date",
+          "type": "string"
+        },
+        "actual_cash_value": {
+          "$ref": "#/$defs/Money"
+        }
+      },
+      "required": [
+        "vin",
+        "description",
+        "added_date",
+        "actual_cash_value"
+      ],
+      "title": "Vehicle",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "policy_number": {
+      "pattern": "^PA-\\d{6}$",
+      "title": "Policy Number",
+      "type": "string"
+    },
+    "as_of": {
+      "description": "Set by code to the claim's loss date.",
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
+    "policy_form": {
+      "description": "Selects the clause corpus to search.",
+      "examples": [
+        "PAUTO-2026-01"
+      ],
+      "title": "Policy Form",
+      "type": "string"
+    },
+    "status_field": {
+      "$ref": "#/$defs/PolicyStatus",
+      "description": "Raw PAS status. May be stale; code computes in-term facts from dates and events."
+    },
+    "inception_date": {
+      "format": "date",
+      "title": "Inception Date",
+      "type": "string"
+    },
+    "expiry_date": {
+      "format": "date",
+      "title": "Expiry Date",
+      "type": "string"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/PolicyEvent"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "vehicles": {
+      "items": {
+        "$ref": "#/$defs/Vehicle"
+      },
+      "title": "Vehicles",
+      "type": "array"
+    },
+    "listed_drivers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Listed Drivers",
+      "type": "array"
+    },
+    "excluded_drivers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Excluded Drivers",
+      "type": "array"
+    },
+    "coverages": {
+      "items": {
+        "$ref": "#/$defs/Coverage"
+      },
+      "title": "Coverages",
+      "type": "array"
+    },
+    "endorsements": {
+      "items": {
+        "$ref": "#/$defs/Endorsement"
+      },
+      "title": "Endorsements",
+      "type": "array"
+    },
+    "payment_status": {
+      "$ref": "#/$defs/PaymentStatus"
+    }
+  },
+  "required": [
+    "policy_number",
+    "as_of",
+    "policy_form",
+    "status_field",
+    "inception_date",
+    "expiry_date",
+    "events",
+    "vehicles",
+    "listed_drivers",
+    "excluded_drivers",
+    "coverages",
+    "endorsements",
+    "payment_status"
+  ],
+  "title": "PolicySnapshot",
+  "type": "object"
+}

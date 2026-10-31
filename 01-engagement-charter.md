@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Client** | `[CLIENT]`, a motor insurer (placeholder — replace when confirmed) |
+| **Client** | ClaimSense AI, a motor insurer |
 | **Engagement** | Five-week forward-deployed engagement, discovery to handover |
 | **Line of business** | Personal motor — physical damage (collision, comprehensive incl. glass and theft), with total-loss and injury exposure assessed |
 | **Milestone** | 1 — Discovery and scoping (Week 1) |
