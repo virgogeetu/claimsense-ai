@@ -1,9 +1,19 @@
 [project]
 name = "claimsense"
-version = "0.1.0"
+version = "0.3.0"
 description = "ClaimSense AI: claims adjudication co-pilot (capstone)"
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.7"]
+dependencies = [
+  "openai-agents==0.24.0",
+  "fastapi==0.162.2",
+  "uvicorn[standard]==0.54.0",
+  "httpx==0.28.1",
+  "PyJWT==2.15.1",
+  "pydantic==2.14.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "anyio==4.16.0"]
 
 [build-system]
 requires = ["setuptools>=69"]
@@ -11,3 +21,10 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+claimsense = ["api/static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]

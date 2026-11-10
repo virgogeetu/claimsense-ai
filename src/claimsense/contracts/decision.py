@@ -46,8 +46,12 @@ class ComputedFacts(Contract):
     coverage_present_for_loss_type: bool
     deductible: Money | None
     repair_to_acv_ratio_bp: int | None = Field(None, description="Basis points, integer: 9231 = 92.31%.")
+    total_loss_threshold_met: bool = Field(False, description="repair_to_acv_ratio_bp >= 7500 (clause CLS-TL-001).")
     line_item_sum_gap: Money | None = None
     payout_if_approved: Money | None = Field(None, description="Estimate minus deductible, floored at zero; code only.")
+    duplicate_document_of: str | None = Field(None, description="Prior claim holding a byte-identical document, if any.")
+    injection_in_insured_document: bool = False
+    injection_in_third_party_document: bool = False
 
 
 # ---- model judgment (origin MODEL or FALLBACK, always cited) ---------------------

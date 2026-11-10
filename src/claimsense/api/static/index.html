@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimSense AI</title>
+<style>
+  :root { --bg:#f7f7f5; --fg:#1d1d1b; --muted:#6b6b66; --card:#fff; --line:#e3e2dc; --code:#1d4ed8; --model:#c2410c; --fallback:#6b21a8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161615; --fg:#ecebe6; --muted:#a3a29b; --card:#1f1f1d; --line:#33332f; --code:#93b4ff; --model:#fdba74; --fallback:#d8b4fe; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:24px 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin:12px 0; }
+  label { display:block; font-size:13px; color:var(--muted); margin-top:8px; }
+  input, textarea, button { font:inherit; }
+  input, textarea { width:100%; box-sizing:border-box; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  button { padding:8px 14px; border-radius:6px; border:1px solid var(--line); background:var(--fg); color:var(--bg); cursor:pointer; margin-top:10px; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid currentColor; margin-left:6px; }
+  .code { color:var(--code); } .model { color:var(--model); } .fallback { color:var(--fallback); }
+  .outcome { font-size:28px; font-weight:650; }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:12px; color:var(--muted); }
+  ul { padding-left:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ClaimSense AI</h1>
+  <p style="color:var(--muted)">First-decision co-pilot. Every outcome is a recommendation until a licensed adjuster confirms it. Synthetic data only.</p>
+  <div class="card">
+    <label for="token">Bearer token (dev: <code>python scripts/dev_token.py adj-001</code>)</label>
+    <textarea id="token" rows="2"></textarea>
+    <label for="claim">Claim number</label>
+    <input id="claim" value="CLM-2026-0001">
+    <button id="go">Get first decision</button>
+  </div>
+  <div id="out"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tag = (o) => `<span class="tag ${esc(o)}">${esc(o)}</span>`;
+async function call(path, body, extra = {}) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json",
+    Authorization: "Bearer " + $("#token").value.trim(), ...extra }, body: JSON.stringify(body) });
+  return { status: r.status, data: await r.json() };
+}
+$("#go").onclick = async () => {
+  $("#out").innerHTML = `<div class="card">Running the four agents…</div>`;
+  const { status, data } = await call("/decisions", { claim_number: $("#claim").value.trim() });
+  if (status !== 200) { $("#out").innerHTML = `<div class="card"><b>${status} ${esc(data.error_code)}</b> ${esc(data.message)}</div>`; return; }
+  const cites = (data.coverage.citations || []).map((c) => esc(c.clause_id)).join(", ") || "none";
+  $("#out").innerHTML = `
+  <div class="card"><div class="outcome">${esc(data.outcome)}${data.route_to ? " / " + esc(data.route_to) : ""} ${tag(data.outcome_origin)}</div>
+    <div>Status: ${esc(data.decision_status)} · ${data.latency_ms} ms · ${esc(data.pipeline_version)}</div></div>
+  <div class="card"><b>Coverage</b> ${tag(data.coverage.origin)}<p>${esc(data.coverage.statement)}</p><div>Clauses cited: ${cites}</div></div>
+  <div class="card"><b>Reasoning</b> ${tag(data.reasoning.origin)}<p>${esc(data.reasoning.statement)}</p>
+    ${data.info_requests.length ? "<b>Information to request</b><ul>" + data.info_requests.map((i) => `<li>${esc(i)}</li>`).join("") + "</ul>" : ""}</div>
+  <div class="card"><b>Flags</b><ul>${data.flags.map((f) => `<li>${esc(f.code)} ${tag(f.origin)} — ${esc(f.detail)}</li>`).join("") || "<li>none</li>"}</ul></div>
+  <div class="card"><b>Computed facts</b> ${tag("code")}<pre>${esc(JSON.stringify(data.facts, null, 1))}</pre></div>
+  <div class="card"><b>Adjuster action</b>
+    <label for="reason">Override reason code (required to override)</label><input id="reason" placeholder="e.g. NEW_INFORMATION">
+    <button id="confirm">Confirm ${esc(data.outcome)}</button> <button id="override">Override to FLAG</button><div id="act"></div></div>`;
+  const act = async (action) => {
+    const body = { recommendation_id: data.recommendation_id, action, final_outcome: action === "CONFIRM" ? data.outcome : "FLAG",
+      final_route_to: action === "CONFIRM" ? data.route_to : null, override_reason_code: $("#reason").value || null };
+    const r = await call(`/decisions/${data.recommendation_id}/action`, body, { "Idempotency-Key": crypto.randomUUID() });
+    $("#act").textContent = r.status === 200 ? `${r.data.decision_status} by ${r.data.recorded_by}` : `${r.status} ${r.data.error_code}: ${r.data.message}`;
+  };
+  $("#confirm").onclick = () => act("CONFIRM");
+  $("#override").onclick = () => act("OVERRIDE");
+};
+</script>
+</body>
+</html>

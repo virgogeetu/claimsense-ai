@@ -1,0 +1,50 @@
+# Local stack, one command:   docker compose up --build
+# UI and API: http://localhost:8000      Door (internal tools): not published
+# Eval gate in a container:   docker compose --profile eval run --rm eval
+x-common: &common
+  build: .
+  image: claimsense:local
+  environment:
+    CLAIMSENSE_JWT_SECRET: ${CLAIMSENSE_JWT_SECRET:-dev-only-user-token-secret-change-me}
+    CLAIMSENSE_OBO_SECRET: ${CLAIMSENSE_OBO_SECRET:-dev-only-obo-token-secret-change-me}
+    CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-4.1-mini}
+  volumes:
+    - claimsense-db:/var/lib/claimsense
+
+services:
+  door:
+    <<: *common
+    command: ["uvicorn", "claimsense.door.app:app", "--factory", "--host", "0.0.0.0", "--port", "8001"]
+    expose: ["8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      retries: 10
+
+  api:
+    <<: *common
+    environment:
+      CLAIMSENSE_JWT_SECRET: ${CLAIMSENSE_JWT_SECRET:-dev-only-user-token-secret-change-me}
+      CLAIMSENSE_OBO_SECRET: ${CLAIMSENSE_OBO_SECRET:-dev-only-obo-token-secret-change-me}
+      CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-4.1-mini}
+      CLAIMSENSE_DOOR_URL: http://door:8001
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports: ["8000:8000"]
+    depends_on:
+      door:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 10
+
+  eval:
+    <<: *common
+    profiles: ["eval"]
+    environment:
+      CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-4.1-mini}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    command: ["python", "evals/run_eval.py"]
+
+volumes:
+  claimsense-db:

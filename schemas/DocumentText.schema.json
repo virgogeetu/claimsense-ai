@@ -57,6 +57,20 @@
           ],
           "title": "File Metadata",
           "type": "object"
+        },
+        "matches_prior_claim": {
+          "anyOf": [
+            {
+              "pattern": "^CLM-\\d{4}-\\d{4}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set by the door when the same hash exists on a prior claim of the same policy and VIN.",
+          "title": "Matches Prior Claim"
         }
       },
       "required": [

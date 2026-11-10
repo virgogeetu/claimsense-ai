@@ -35,3 +35,56 @@ pip install -e .
 python scripts/build_synthetic_data.py
 python evals/validate_cases.py
 ```
+
+## Milestone 3 — Production agents and platform engineering (Week 3)
+
+| # | Deliverable | Where |
+|---|---|---|
+| 1 | Four agents on the OpenAI Agents SDK with strict typed outputs (Document Intake, Coverage Check, Claim Assessment, Decision Draft) | [src/claimsense/agentset.py](src/claimsense/agentset.py) |
+| 2 | Container build and local orchestration; one command starts the stack | [Dockerfile](Dockerfile) · [docker-compose.yml](docker-compose.yml) |
+| 3 | Retrieval over the policy corpus; coverage cites only clause ids a logged retrieval returned (citation tripwire) | [src/claimsense/retrieval.py](src/claimsense/retrieval.py) · [door/app.py](src/claimsense/door/app.py) · [pipeline.py](src/claimsense/pipeline.py) |
+| 4 | CI where a failing eval gate blocks the image push | [.github/workflows/ci.yml](.github/workflows/ci.yml) · [evals/run_eval.py](evals/run_eval.py) |
+| 5 | All four outcomes; model verdicts distinguishable from code guardrails and the fallback (`outcome_origin` plus `origin` on every judgment) | [src/claimsense/pipeline.py](src/claimsense/pipeline.py) · [tests/test_api.py](tests/test_api.py) |
+| — | Decisions ADR-005a, ADR-011, ADR-012 | [DECISIONS.md](DECISIONS.md) |
+
+### Run it
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8000, then paste a dev token for the user you want to act as:
+
+```bash
+python scripts/dev_token.py adj-001
+```
+
+Without `OPENAI_API_KEY` in your environment or a `.env` file, the stack still runs, but every recommendation comes from the labelled fallback (`FLAG`, origin `fallback`).
+
+### Test and evaluate
+
+```bash
+pip install -e ".[dev]"
+```
+
+```bash
+pytest -q
+```
+
+```bash
+python evals/run_eval.py --runner scripted --smoke
+```
+
+```bash
+python evals/run_eval.py
+```
+
+The last command is the real gate. It needs `OPENAI_API_KEY`, and its report lands in `evals/reports/latest.md`.
+
+### How a request flows
+
+1. **API** (code) verifies the user token, rejects unknown body fields, and asks the **door** whether the user is entitled to the claim. A refusal returns no claim data, runs no agent, and is audited.
+2. The API mints a 5-minute **OBO token** scoped to that one claim. Through the door it fetches the claim (CMS), the policy as of the loss date (PAS), prior claims and documents (DOCS). The door redacts PII, flags injection and audits every call.
+3. **Code** computes the facts: term, cancellation, listing, exclusions, deductible, repair-to-value ratio, line-item gaps and duplicate documents.
+4. Four agents run in order. **Coverage Check** searches the clause corpus through the door and cites `clause_id` + `retrieval_id`.
+5. **Code** applies the citation tripwire, the guardrails and outcome precedence, and stores the recommendation as `PENDING_ADJUSTER_CONFIRMATION`. The adjuster confirms or overrides it, idempotently.

@@ -34,6 +34,8 @@ class DocumentMeta(Contract):
     received_date: date
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$", description="Equal hashes across claims are a duplicate signal.")
     file_metadata: dict[str, str] = Field(default_factory=dict, examples=[{"pdf_producer": "Photo editor 24.1"}])
+    matches_prior_claim: ClaimNumber | None = Field(
+        None, description="Set by the door when the same hash exists on a prior claim of the same policy and VIN.")
 
 
 class ListDocumentsRequest(Contract):

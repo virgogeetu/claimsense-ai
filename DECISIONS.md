@@ -227,3 +227,72 @@ An orchestrator written in code calls the agents in order and applies the outcom
 **Alternatives considered.**
 - *Decimal strings.* Workable, but easier to mis-parse across services.
 - *Let Decision Draft state the payout.* Rejected: forbidden by the brief, and its errors would go unnoticed.
+
+---
+
+## ADR-005a — Amendment: specialist routes apply only to a covered loss
+
+**Date:** 2026-11-09 · **Status:** Accepted (amends ADR-005)
+
+**Context.** The first end-to-end run showed a gap. EVAL-011 is a theft with no police report: the car's value makes it a total loss, but the policy's theft condition isn't met yet. The ADR-005 precedence routed it to `ROUTE/TOTAL_LOSS` ahead of `FLAG`, so the total-loss desk would have received a claim whose coverage was still open.
+
+**Decision.** `ROUTE/TOTAL_LOSS` and `ROUTE/INJURY` apply only when Coverage Check says the policy **responds**. While coverage is ambiguous the outcome is `FLAG`, with the missing item named.
+- Full precedence, applied in code: `ROUTE/SIU` > `DENY` > (if responds) `ROUTE/TOTAL_LOSS`, `ROUTE/INJURY` > `FLAG` > `APPROVE`.
+- The Decision Draft instructions say the same thing.
+
+**Reason.** A specialist desk should get a claim the policy covers, not one that is still waiting on a condition precedent.
+
+**Alternatives considered.**
+- *Route to the total-loss desk and let them chase the police report.* Rejected: it moves coverage work to a desk that values vehicles.
+
+---
+
+## ADR-011 — Week 3 build choices: BM25 retrieval, HTTP door, SQLite locally
+
+**Date:** 2026-11-09 · **Status:** Accepted (retrieval and storage revisit ADR-008 at deployment)
+
+**Context.** Milestone 3 needs a working pipeline that starts with one command, with retrieval whose cited clause ids can be checked. There's no OpenAI key in the dev environment yet, and the AWS account comes in Week 4.
+
+**Decision.**
+- **Retrieval:** deterministic BM25 over clause headings and text, running inside the door and scoped to the claim's policy form. Every search returns a `retrieval_id` and is logged. The citation tripwire checks each cited clause against that log.
+- **Door transport:** typed HTTP tools (`POST /tools/{name}`) with the same contracts, OBO token and audit as the planned MCP door. MCP transport is added in Week 4.
+- **Storage:** SQLite on a compose volume locally, with the same tables and rules as Postgres. The audit table is append-only (UPDATE/DELETE triggers abort) and hash-chained.
+
+**Reason.**
+- BM25 needs no embedding calls, so the same query always returns the same clause ids. The tripwire and the tests are reproducible, and the 15-clause corpus doesn't need vectors.
+- HTTP tools let the boundary be tested today; switching the transport doesn't change the contracts.
+- SQLite keeps "starts with one command" true with no database container.
+
+**Alternatives considered.**
+- *pgvector now.* Deferred to deployment: it needs embedding calls and a database service for no accuracy gain at 15 clauses.
+- *OpenAI file search.* Rejected (as in ADR-008): we lose control of clause ids and can't log retrievals ourselves.
+- *Agents calling the door through MCP from day one.* Deferred: it adds transport work before the contracts are proven.
+
+---
+
+## ADR-012 — The eval gate requires the model; scripted runs prove plumbing only
+
+**Date:** 2026-11-09 · **Status:** Accepted
+
+**Context.** The brief: a failing evaluation gate blocks the image push, and the gate passes with the model required. The slides: a verdict a rule table could have produced does not count as a model decision. Unit tests and CI plumbing still have to run without spending tokens.
+
+**Decision.**
+- **Gate.** `evals/run_eval.py` runs every case through the real API, door and pipeline in process. It fails if any of these holds:
+  - no model was used (no key, or the scripted runner);
+  - decision accuracy < 90%;
+  - any critical error;
+  - RBAC or guardrail pass rate < 100%;
+  - SIU recall < 90% or SIU precision < 75%.
+- **Fallback verdicts never count.** A fallback verdict counts as wrong except on the case that expects it (EVAL-027).
+- **Scripted runner.** `ScriptedRunner` (in `claimsense.testing`) reads the expected labels and stands in for the model in unit tests and in a `--smoke` plumbing run. It is labelled `scripted-not-a-model`, and the gate refuses it.
+- **CI order.** test → eval-gate → image. The image job `needs` the gate, so a red gate means no push to ECR.
+- **Origin tags.** Every response says `outcome_origin`:
+  - `model`: the outcome follows from the agents' judgments;
+  - `code`: a deterministic guardrail decided it (insured-document injection → SIU, ungrounded citation → FLAG, facts conflict → FLAG);
+  - `fallback`: the model was unavailable, so the outcome is FLAG.
+
+**Reason.** It meets both brief rules (the gate blocks the push, and the model is required) while keeping development and CI fast and free. Model output and rule output can always be told apart.
+
+**Alternatives considered.**
+- *Let the gate pass on the scripted runner.* Rejected: it would test the labels against themselves.
+- *Run the real gate on every push.* Rejected for cost. It runs on every PR and every push to `main`, which is where images are built.

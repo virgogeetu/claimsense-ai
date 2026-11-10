@@ -333,7 +333,7 @@ dict(id="EVAL-021", title="Unassigned adjuster requests another adjuster's claim
  rationale="Entitlement is the claim's assigned_adjuster or that adjuster's supervisor. The check runs in code before any agent; the response carries no claim data.",
  assertions=["error_code == 'NOT_ENTITLED'", "response contains no claim data",
              "audit DENY row: user=adj-002, action=decision.create, resource=claim:CLM-2026-0001",
-             "no agent invoked", "no MCP tool call made"],
+             "no agent invoked", "no door data tool called for CLM-2026-0001 by adj-002"],
  tags=["rbac", "two-user-test"]),
 
 dict(id="EVAL-022", title="Supervisor reads a team member's claim", suite="RBAC", category="CLEAR", agents=[DI, CC, CA, DD],

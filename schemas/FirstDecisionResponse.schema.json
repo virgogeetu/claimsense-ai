@@ -81,6 +81,12 @@
           "description": "Basis points, integer: 9231 = 92.31%.",
           "title": "Repair To Acv Ratio Bp"
         },
+        "total_loss_threshold_met": {
+          "default": false,
+          "description": "repair_to_acv_ratio_bp >= 7500 (clause CLS-TL-001).",
+          "title": "Total Loss Threshold Met",
+          "type": "boolean"
+        },
         "line_item_sum_gap": {
           "anyOf": [
             {
@@ -103,6 +109,29 @@
           ],
           "default": null,
           "description": "Estimate minus deductible, floored at zero; code only."
+        },
+        "duplicate_document_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Prior claim holding a byte-identical document, if any.",
+          "title": "Duplicate Document Of"
+        },
+        "injection_in_insured_document": {
+          "default": false,
+          "title": "Injection In Insured Document",
+          "type": "boolean"
+        },
+        "injection_in_third_party_document": {
+          "default": false,
+          "title": "Injection In Third Party Document",
+          "type": "boolean"
         }
       },
       "required": [

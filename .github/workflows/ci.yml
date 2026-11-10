@@ -1,0 +1,81 @@
+# Change control (ADR-006): test -> evaluation gate (model required) -> image build/push.
+# The image job `needs` the gate, so a failing gate blocks the push.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Eval cases are valid
+        run: python evals/validate_cases.py
+      - name: Generated files are in sync with their sources
+        run: |
+          python evals/build_cases.py
+          python scripts/build_synthetic_data.py
+          git diff --exit-code -- evals/cases.jsonl data/synthetic schemas
+      - name: Unit and API tests (no model)
+        run: pytest -q
+      - name: Plumbing smoke run of the eval harness (scripted runner, never a gate pass)
+        run: python evals/run_eval.py --runner scripted --smoke
+
+  eval-gate:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      CLAIMSENSE_MODEL: ${{ vars.CLAIMSENSE_MODEL || 'gpt-4.1-mini' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Evaluation gate (fails without a model, below threshold, or on any critical error)
+        run: python evals/run_eval.py
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: evals/reports/
+          if-no-files-found: ignore
+
+  image:
+    needs: eval-gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # GitHub OIDC -> AWS, no long-lived keys
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t claimsense:${{ github.sha }} .
+      - name: Configure AWS credentials (OIDC)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Push to ECR (only after the gate passed)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+        run: |
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          docker tag claimsense:${{ github.sha }} "$REGISTRY/claimsense:${{ github.sha }}"
+          docker push "$REGISTRY/claimsense:${{ github.sha }}"
