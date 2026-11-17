@@ -89,6 +89,11 @@ class Database:
     def save_recommendation(self, key: str, response: dict) -> dict:
         with self._lock:
             existing = self.get_recommendation_by_key(key)
+            if existing and existing.get("outcome_origin") == "fallback":
+                # An earlier fallback under this key (older builds cached them): move it aside, keep it for audit.
+                self._conn.execute("UPDATE recommendations SET idempotency_key = ? WHERE idempotency_key = ?",
+                                   (f"superseded-fallback:{existing['recommendation_id']}", key))
+                existing = None
             if existing:
                 return existing
             self._conn.execute("INSERT INTO recommendations VALUES (?,?,?,?,?)",

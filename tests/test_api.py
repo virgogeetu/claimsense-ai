@@ -119,3 +119,28 @@ def test_audit_is_append_only(db):
     db.audit(service="api", request_id="r1", user_id="adj-001", action="x", resource="claim:y", decision="ALLOW")
     with pytest.raises(sqlite3.DatabaseError):
         db._conn.execute("DELETE FROM audit")
+
+
+async def test_door_down_returns_503_not_500(settings, db, scripted, token):
+    import httpx
+    from claimsense.api.app import create_app
+
+    def refuse(request):
+        raise httpx.ConnectError("door unreachable")
+    dead_door = httpx.AsyncClient(transport=httpx.MockTransport(refuse), base_url="http://door")
+    api = httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(settings, db, dead_door, scripted)),
+                            base_url="http://api")
+    r = await api.post("/decisions", json={"claim_number": "CLM-2026-0001"}, headers=token())
+    assert r.status_code == 503 and r.json()["error_code"] == "DOOR_UNAVAILABLE"
+    assert scripted.calls == 0
+    assert any(a["reason"] == "DOOR_UNAVAILABLE" for a in db.audit_rows())
+
+
+async def test_fallback_is_never_replayed(make_api, scripted, token):
+    from claimsense.testing import UnavailableRunner
+    down = (await make_api(UnavailableRunner()).post("/decisions", json={"claim_number": "CLM-2026-0002"},
+                                                     headers=token())).json()
+    assert down["outcome_origin"] == "fallback"
+    scripted.model_name = UnavailableRunner().model_name  # same cache key as the fallback run
+    up = (await make_api(scripted).post("/decisions", json={"claim_number": "CLM-2026-0002"}, headers=token())).json()
+    assert up["outcome_origin"] == "model" and up["recommendation_id"] != down["recommendation_id"]

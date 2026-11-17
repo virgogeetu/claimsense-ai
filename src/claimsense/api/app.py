@@ -88,17 +88,28 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
             db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action="decision.create",
                      resource=resource, decision="DENY", reason="VALIDATION_FAILED")
             return _error(422, "VALIDATION_FAILED", "; ".join(err["msg"] for err in e.errors())[:300], request_id)
-        door = await entitle(p, req.claim_number, request_id, "decision.create")
-        if isinstance(door, JSONResponse):
-            return door
+        try:
+            door = await entitle(p, req.claim_number, request_id, "decision.create")
+            if isinstance(door, JSONResponse):
+                return door
+            claim_file = await fetch_file(door, req.claim_number)
+        except (httpx.HTTPError, DoorError) as e:
+            # The door is the only way to the client systems: if it is down, say so; never guess.
+            log.error("door unavailable: %s", type(e).__name__)
+            db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action="decision.create",
+                     resource=resource, decision="DENY", reason="DOOR_UNAVAILABLE")
+            return _error(503, "DOOR_UNAVAILABLE", "The data-access service is unavailable; try again shortly.", request_id)
 
-        claim_file = await fetch_file(door, req.claim_number)
         key = claim_file.cache_key(app.state.runner.model_name)
         response = db.get_recommendation_by_key(key)
+        if response and response.get("outcome_origin") == "fallback":
+            response = None  # a fallback is never replayed: retry the model once it is back
         replayed = response is not None
         if not replayed:
             result = await decide(claim_file, door, app.state.runner)
-            response = db.save_recommendation(key, result.model_dump(mode="json"))
+            # Fallback results are stored (adjusters can act on them) under a one-off key so they are never reused.
+            store_key = key if result.outcome_origin != "fallback" else f"fallback:{result.recommendation_id}"
+            response = db.save_recommendation(store_key, result.model_dump(mode="json"))
         db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action="decision.create", resource=resource,
                  decision="ALLOW", detail={"recommendation_id": response["recommendation_id"], "replayed": replayed,
                                            "outcome": response["outcome"], "outcome_origin": response["outcome_origin"]})

@@ -59,6 +59,16 @@ Open http://localhost:8000, then paste a dev token for the user you want to act 
 python scripts/dev_token.py adj-001
 ```
 
+Without Docker (Windows, two terminals; no venv activation needed; the API reads `OPENAI_API_KEY` from `.env`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scriptsun_local.ps1 door
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scriptsun_local.ps1 api
+```
+
 Without `OPENAI_API_KEY` in your environment or a `.env` file, the stack still runs, but every recommendation comes from the labelled fallback (`FLAG`, origin `fallback`).
 
 ### Test and evaluate
