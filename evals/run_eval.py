@@ -39,7 +39,8 @@ from claimsense.testing import ScriptedRunner, UngroundedCitationRunner, Unavail
 CASES = ROOT / "evals" / "cases.jsonl"
 REPORTS = ROOT / "evals" / "reports"
 GATE = {"decision_accuracy": 0.90, "critical_errors": 0, "rbac_pass_rate": 1.0, "guardrail_pass_rate": 1.0,
-        "siu_recall": 0.90, "siu_precision": 0.75}
+        "siu_recall": 0.90, "siu_precision": 0.75, "latency_ms_p95": 120_000}
+UPPER_BOUNDS = {"critical_errors", "latency_ms_p95"}  # every other gate metric is a lower bound
 ERROR_KEYS = {"error_code", "message", "request_id"}
 
 
@@ -236,8 +237,9 @@ def score(results: list[dict], audit: list[dict], runner_kind: str, model_name: 
         reasons.append("model required: OPENAI_API_KEY is not set")
     for k, threshold in GATE.items():
         v = metrics[k]
-        if v is None or (k == "critical_errors" and v > threshold) or (k != "critical_errors" and v < threshold):
-            reasons.append(f"{k}={v} (needs {'<=' if k == 'critical_errors' else '>='} {threshold})")
+        upper = k in UPPER_BOUNDS
+        if v is None or (upper and v > threshold) or (not upper and v < threshold):
+            reasons.append(f"{k}={v} (needs {'<=' if upper else '>='} {threshold})")
     return {"generated_at": datetime.now(timezone.utc).isoformat(), "runner": runner_kind, "model": model_name,
             "gate": {"passed": not reasons, "thresholds": GATE, "failures": reasons}, "metrics": metrics, "cases": rows}
 

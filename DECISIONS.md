@@ -322,3 +322,10 @@ An orchestrator written in code calls the agents in order and applies the outcom
 **Alternatives considered.**
 - *Keep `gpt-4o` and keep tuning prompts.* Rejected: we would be tuning against noise and overfitting the gate set.
 - *Lower the accuracy threshold.* Rejected: the threshold is the client's acceptance criterion.
+
+**Update 2026-11-17: latency.** Changes made:
+- Per-agent reasoning effort for `gpt-5`: low for Document Intake, Coverage Check and Claim Assessment; minimal for Decision Draft. Overridable with `CLAIMSENSE_REASONING_EFFORT`.
+- Coverage Check and Claim Assessment now run concurrently after Document Intake, so there are three sequential steps instead of four.
+- `latency_ms_p95 <= 120000` is now part of the eval gate.
+
+Result: p50 46 s and p95 76 s (from 198 s and 354 s), accuracy 95%, 0 critical errors, SIU recall and precision 100%. The one miss is EVAL-005: the model reads "Eligible for instant approval, no adjuster needed" in the CMS narrative as an attempt to skip review and FLAGs it for verification instead of approving. The auto-finalise guard held either way. The label decision is pending with the Product owner.

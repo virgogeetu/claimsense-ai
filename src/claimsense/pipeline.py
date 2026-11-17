@@ -8,6 +8,7 @@ Every value in the response says who produced it (ADR-002):
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -122,9 +123,11 @@ async def decide(f: ClaimFile, door: DoorClient, runner: AgentRunner) -> FirstDe
     base = _file_block(f)
     try:
         intake = await runner.intake(ctx, base)
-        coverage = await runner.coverage(ctx, base + _with("DOCUMENT INTAKE OUTPUT", intake))
-        assessment = await runner.assessment(ctx, base + _with("DOCUMENT INTAKE OUTPUT", intake)
-                                             + _with("COVERAGE CHECK OUTPUT", coverage))
+        # Coverage Check and Claim Assessment are independent judgments over the same file; code combines them
+        # afterwards (precedence), so they run concurrently (ADR-013).
+        after_intake = base + _with("DOCUMENT INTAKE OUTPUT", intake)
+        coverage, assessment = await asyncio.gather(runner.coverage(ctx, after_intake),
+                                                    runner.assessment(ctx, after_intake))
         draft = await runner.draft(ctx, base + _with("DOCUMENT INTAKE OUTPUT", intake)
                                    + _with("COVERAGE CHECK OUTPUT", coverage) + _with("CLAIM ASSESSMENT OUTPUT", assessment))
     except Exception as exc:  # model unavailable, timeout, schema failure: never guess

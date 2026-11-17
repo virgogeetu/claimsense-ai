@@ -7,10 +7,12 @@ touches identity, access, dates or money: those arrive as read-only computed fac
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from agents import Agent, AgentOutputSchema, ModelSettings, RunContextWrapper, Runner, function_tool
+from openai.types.shared import Reasoning
 from pydantic import BaseModel, ConfigDict, Field
 
 from .door.client import DoorClient
@@ -180,18 +182,40 @@ async def search_policy_clauses(ctx: RunContextWrapper[RunCtx], query: str) -> s
                        "clauses": [{"clause_id": h.clause_id, "heading": h.heading, "text": h.text} for h in resp.hits]})
 
 
-def build_agents(model: str, temperature: float | None = 0.0) -> dict[str, Agent]:
-    settings = ModelSettings(temperature=temperature) if temperature is not None else ModelSettings()
+# Reasoning effort per agent for reasoning models (ADR-013). Decision Draft only writes up what the other agents
+# found (code applies the precedence), so it needs the least. Override with CLAIMSENSE_REASONING_EFFORT,
+# e.g. "coverage=medium,draft=low".
+DEFAULT_EFFORT = {"intake": "low", "coverage": "low", "assessment": "low", "draft": "minimal"}
 
-    def make(name, instructions, out, tools=()):
-        return Agent(name=name, instructions=instructions, model=model, model_settings=settings, tools=list(tools),
+
+def is_reasoning_model(model: str) -> bool:
+    return model.startswith(("gpt-5", "o1", "o3", "o4"))
+
+
+def effort_profile(override: str | None = None) -> dict[str, str]:
+    profile = dict(DEFAULT_EFFORT)
+    for part in filter(None, (override or "").split(",")):
+        key, _, value = part.partition("=")
+        if key.strip() in profile and value.strip():
+            profile[key.strip()] = value.strip()
+    return profile
+
+
+def build_agents(model: str, temperature: float | None = 0.0, effort: dict[str, str] | None = None) -> dict[str, Agent]:
+    def settings(key: str) -> ModelSettings:
+        if is_reasoning_model(model):  # reasoning models take an effort level, not a temperature
+            return ModelSettings(reasoning=Reasoning(effort=(effort or DEFAULT_EFFORT)[key]), verbosity="low")
+        return ModelSettings(temperature=temperature) if temperature is not None else ModelSettings()
+
+    def make(key, name, instructions, out, tools=()):
+        return Agent(name=name, instructions=instructions, model=model, model_settings=settings(key), tools=list(tools),
                      output_type=AgentOutputSchema(out, strict_json_schema=True))
 
     return {
-        "intake": make("Document Intake", INTAKE_INSTRUCTIONS, IntakeOutput),
-        "coverage": make("Coverage Check", COVERAGE_INSTRUCTIONS, CoverageOutput, [search_policy_clauses]),
-        "assessment": make("Claim Assessment", ASSESSMENT_INSTRUCTIONS, AssessmentOutput),
-        "draft": make("Decision Draft", DRAFT_INSTRUCTIONS, DraftOutput),
+        "intake": make("intake", "Document Intake", INTAKE_INSTRUCTIONS, IntakeOutput),
+        "coverage": make("coverage", "Coverage Check", COVERAGE_INSTRUCTIONS, CoverageOutput, [search_policy_clauses]),
+        "assessment": make("assessment", "Claim Assessment", ASSESSMENT_INSTRUCTIONS, AssessmentOutput),
+        "draft": make("draft", "Decision Draft", DRAFT_INSTRUCTIONS, DraftOutput),
     }
 
 
@@ -209,11 +233,13 @@ class AgentRunner(Protocol):
 class OpenAIAgentRunner:
     """Runs the four agents with the OpenAI Agents SDK."""
 
-    def __init__(self, model: str, temperature: float | None = 0.0):
-        self.model_name = model
-        if model.startswith(("gpt-5", "o1", "o3", "o4")):
-            temperature = None  # reasoning models accept no temperature setting
-        self.agents = build_agents(model, temperature)
+    def __init__(self, model: str, temperature: float | None = 0.0, effort_override: str | None = None):
+        effort = effort_profile(effort_override if effort_override is not None
+                                else os.getenv("CLAIMSENSE_REASONING_EFFORT"))
+        # The effort profile is part of the name so caching and eval reports tell runs apart.
+        self.model_name = (f"{model}[effort:{','.join(f'{k}={v}' for k, v in effort.items())}]"
+                           if is_reasoning_model(model) else model)
+        self.agents = build_agents(model, temperature, effort)
 
     async def _run(self, key: str, ctx: RunCtx, prompt: str, out_type):
         result = await Runner.run(self.agents[key], prompt, context=ctx, max_turns=12)
