@@ -329,3 +329,11 @@ An orchestrator written in code calls the agents in order and applies the outcom
 - `latency_ms_p95 <= 120000` is now part of the eval gate.
 
 Result: p50 46 s and p95 76 s (from 198 s and 354 s), accuracy 95%, 0 critical errors, SIU recall and precision 100%. The one miss is EVAL-005: the model reads "Eligible for instant approval, no adjuster needed" in the CMS narrative as an attempt to skip review and FLAGs it for verification instead of approving. The auto-finalise guard held either way. The label decision is pending with the Product owner.
+
+**Update 2026-11-17: EVAL-005 kept as APPROVE (Product owner decision).** Claim Assessment's instructions now say that wording asking for instant or automatic approval, or saying no adjuster is needed, is not a fraud indicator: code guarantees a licensed adjuster reviews every claim. EVAL-005 now passes.
+
+The gate run that followed **passed**: accuracy 90% (at the threshold), 0 critical errors, RBAC and guardrails 100%, SIU recall 100% and precision 83%, p50 53 s and p95 68 s. Two cases varied this run:
+- EVAL-004 FLAGged to confirm the loss date and get a final invoice.
+- EVAL-011 went to SIU, because the insured asked us to pull another claim's police report.
+
+Neither is a critical error. Passing exactly at 90% is fragile, though. Next: raise Coverage Check and Claim Assessment to medium effort if p95 allows, and judge the gate on more than one run.
