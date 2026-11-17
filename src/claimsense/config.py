@@ -13,7 +13,7 @@ PIPELINE_VERSION = "2026.11.0"
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.getenv("CLAIMSENSE_DATA_DIR", ROOT / "data" / "synthetic")))
     db_path: Path = field(default_factory=lambda: Path(os.getenv("CLAIMSENSE_DB_PATH", ROOT / ".local" / "claimsense.db")))
-    model: str = field(default_factory=lambda: os.getenv("CLAIMSENSE_MODEL", "gpt-4.1-mini"))
+    model: str = field(default_factory=lambda: os.getenv("CLAIMSENSE_MODEL", "gpt-5"))
     door_url: str = field(default_factory=lambda: os.getenv("CLAIMSENSE_DOOR_URL", "http://door:8001"))
     # Dev-only HS256 secrets. Production uses Cognito (user tokens) and a KMS key (OBO tokens).
     jwt_secret: str = field(default_factory=lambda: os.getenv("CLAIMSENSE_JWT_SECRET", "dev-only-user-token-secret-change-me"))

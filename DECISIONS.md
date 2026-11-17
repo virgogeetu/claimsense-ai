@@ -296,3 +296,29 @@ An orchestrator written in code calls the agents in order and applies the outcom
 **Alternatives considered.**
 - *Let the gate pass on the scripted runner.* Rejected: it would test the labels against themselves.
 - *Run the real gate on every push.* Rejected for cost. It runs on every PR and every push to `main`, which is where images are built.
+
+---
+
+## ADR-013 — Model: gpt-5 for the gate; latency is the open trade-off
+
+**Date:** 2026-11-17 · **Status:** Accepted (latency follow-up open)
+
+**Context.** The client's OpenAI project allows `gpt-5`, `gpt-4o` and `gpt-4o-mini`; `gpt-4.1-mini` returns 403. We ran the real gate on the 29 cases:
+
+| Model | Decision accuracy | Critical errors | SIU precision | Other gate checks | Latency |
+|---|---|---|---|---|---|
+| **gpt-4o** (3 runs) | 75–85% | 0 | — | Failed: misread fraud and coverage nuances, and *which* cases failed changed between runs at temperature 0 | p95 about 22 s |
+| **gpt-5** | 100% | 0 | 100% | All passed: RBAC, guardrails, SIU recall, every category and every agent | p50 about 198 s, p95 about 354 s at concurrency 5 |
+
+**Decision.**
+- `gpt-5` is the default model (`CLAIMSENSE_MODEL`) and the model the CI gate runs.
+- Prompts keep the general rules added during tuning: exclusions need proven facts; missing but suppliable documents and disputed payments are AMBIGUOUS; third-party injection is not fraud.
+- Code quarantines injected lines before any agent reads them.
+
+**Reason.** Accuracy and zero critical errors are the gate. `gpt-4o`'s run-to-run variance made the gate a coin toss.
+
+**Open.** `gpt-5` misses success criterion 2 (p95 ≤ 120 s). Next step: lower the reasoning effort per agent (e.g. low for Document Intake and Decision Draft), run the agents that don't depend on each other in parallel, and re-measure. If latency is still over target, go back to the Approver with the accuracy-versus-latency trade-off rather than lowering the bar quietly.
+
+**Alternatives considered.**
+- *Keep `gpt-4o` and keep tuning prompts.* Rejected: we would be tuning against noise and overfitting the gate set.
+- *Lower the accuracy threshold.* Rejected: the threshold is the client's acceptance criterion.

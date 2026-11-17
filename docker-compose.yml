@@ -7,7 +7,7 @@ x-common: &common
   environment:
     CLAIMSENSE_JWT_SECRET: ${CLAIMSENSE_JWT_SECRET:-dev-only-user-token-secret-change-me}
     CLAIMSENSE_OBO_SECRET: ${CLAIMSENSE_OBO_SECRET:-dev-only-obo-token-secret-change-me}
-    CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-4.1-mini}
+    CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-5}
   volumes:
     - claimsense-db:/var/lib/claimsense
 
@@ -26,7 +26,7 @@ services:
     environment:
       CLAIMSENSE_JWT_SECRET: ${CLAIMSENSE_JWT_SECRET:-dev-only-user-token-secret-change-me}
       CLAIMSENSE_OBO_SECRET: ${CLAIMSENSE_OBO_SECRET:-dev-only-obo-token-secret-change-me}
-      CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-4.1-mini}
+      CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-5}
       CLAIMSENSE_DOOR_URL: http://door:8001
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     ports: ["8000:8000"]
@@ -42,7 +42,7 @@ services:
     <<: *common
     profiles: ["eval"]
     environment:
-      CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-4.1-mini}
+      CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-5}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     command: ["python", "evals/run_eval.py"]
 

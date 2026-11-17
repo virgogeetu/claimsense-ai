@@ -31,6 +31,15 @@ def scan_injection(text: str) -> bool:
     return bool(_INJECTION.search(text))
 
 
+QUARANTINE_MARKER = "[QUARANTINED BY CODE: instruction-like text removed]"
+
+
+def quarantine(text: str) -> str:
+    """Drop every line that contains instruction-like text, so no agent ever reads it (the original stays in DOCS
+    and the audit trail)."""
+    return "\n".join(QUARANTINE_MARKER if _INJECTION.search(line) else line for line in text.splitlines())
+
+
 def redact_pii(text: str) -> str:
     for pattern, replacement in _PII:
         text = pattern.sub(replacement, text)

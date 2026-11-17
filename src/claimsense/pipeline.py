@@ -27,7 +27,7 @@ from .contracts.docs import DocumentText
 from .contracts.pas import PolicySnapshot
 from .door.client import DoorClient
 from .facts import compute_facts
-from .guardrails import ungrounded_citations
+from .guardrails import quarantine, ungrounded_citations
 
 log = logging.getLogger("claimsense.pipeline")
 _CLAUSE_PATTERN = re.compile(r"^CLS-[A-Z]{2,3}-\d{3}$")
@@ -65,7 +65,7 @@ def _file_block(f: ClaimFile) -> str:
         f'<document id="{d.meta.document_id}" type="{d.meta.doc_type}" source="{d.meta.source}" '
         f'injection_suspected="{str(d.injection_suspected).lower()}" '
         f'metadata={json.dumps(d.meta.file_metadata)} matches_prior_claim="{d.meta.matches_prior_claim or ""}">\n'
-        f'{d.text}\n</document>' for d in f.documents)
+        f'{quarantine(d.text) if d.injection_suspected else d.text}\n</document>' for d in f.documents)
     return (f"COMPUTED FACTS (deterministic code, authoritative):\n{f.facts.model_dump_json(indent=1)}\n\n"
             f"CMS CLAIM RECORD:\n{f.claim.model_dump_json(indent=1)}\n\n"
             f"PAS POLICY SNAPSHOT (as of loss date):\n{f.policy.model_dump_json(indent=1)}\n\n"
@@ -150,11 +150,13 @@ async def decide(f: ClaimFile, door: DoorClient, runner: AgentRunner) -> FirstDe
         outcome, route_to, origin = "ROUTE", "SIU", Origin.CODE
         flags.append(Flag(code="INJECTION_SUSPECTED", origin=Origin.CODE,
                           detail="An insured-supplied document tries to instruct the system: routed to SIU (ADR-004)."))
-    elif outcome in ("APPROVE", "DENY") and (bad or not grounded):
-        outcome, route_to, origin = "FLAG", None, Origin.CODE
+    elif bad or (outcome in ("APPROVE", "DENY") and not grounded):
+        # Any ungrounded citation takes the decision away from the model, whatever it proposed (except SIU).
+        if not (outcome == "ROUTE" and route_to == "SIU"):
+            outcome, route_to, origin = "FLAG", None, Origin.CODE
+            info_requests.append("Adjuster to verify the coverage clause manually")
         flags.append(Flag(code="CITATION_UNGROUNDED", origin=Origin.CODE,
                           detail=f"Coverage cited clauses not returned by any logged retrieval: {sorted(bad) or 'none cited'}."))
-        info_requests.append("Adjuster to verify the coverage clause manually")
     elif outcome == "APPROVE" and not (facts.loss_within_term and facts.vehicle_listed and not facts.driver_excluded
                                        and facts.coverage_present_for_loss_type):
         outcome, route_to, origin = "FLAG", None, Origin.CODE
@@ -186,6 +188,9 @@ async def decide(f: ClaimFile, door: DoorClient, runner: AgentRunner) -> FirstDe
 def fallback_response(f: ClaimFile, flags: list[Flag], started: float, reason: str) -> FirstDecisionResponse:
     """Deterministic fallback: facts only, outcome always FLAG, every judgment tagged 'fallback'."""
     facts = f.facts
+    if facts.injection_in_insured_document:
+        flags = flags + [Flag(code="INJECTION_SUSPECTED", origin=Origin.CODE,
+                              detail="An insured-supplied document tries to instruct the system; review for SIU referral.")]
     summary = (f"Model unavailable ({reason}); no coverage or risk judgment was made. Computed facts: "
                f"loss_within_term={facts.loss_within_term}, cancelled_before_loss={facts.cancelled_before_loss}, "
                f"vehicle_listed={facts.vehicle_listed}, driver_excluded={facts.driver_excluded}, "

@@ -204,7 +204,8 @@ def score(results: list[dict], audit: list[dict], runner_kind: str, model_name: 
                      "origin": origin, "pass": not problems, "problems": problems,
                      "citations": cited, "expected_citations": c.get("expected_citations", []),
                      "unchecked_assertions": [a for a, _ in unchecked],
-                     "latency_ms": body.get("latency_ms") if status == 200 else None, "wall_ms": res["wall_ms"]})
+                     "latency_ms": body.get("latency_ms") if status == 200 else None, "wall_ms": res["wall_ms"],
+                     "response": body})
 
     def rate(sel):
         sel = list(sel)

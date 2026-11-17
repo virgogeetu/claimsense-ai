@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      CLAIMSENSE_MODEL: ${{ vars.CLAIMSENSE_MODEL || 'gpt-4.1-mini' }}
+      CLAIMSENSE_MODEL: ${{ vars.CLAIMSENSE_MODEL || 'gpt-5' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
