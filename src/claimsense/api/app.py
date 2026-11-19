@@ -1,9 +1,12 @@
-"""ClaimSense API. Order of operations on every request (ADR-007):
+"""ClaimSense API. Order of operations on every request (ADR-007, ADR-014):
 
-1. verify the user token (code)        -> 401, audited
-2. validate the body (extra fields fail)  -> 422, audited
-3. entitlement through the door (code)  -> 403, audited, no claim data, no agent run
+1. route guard (code): every route except PUBLIC_ROUTES needs a valid user token   -> 401, audited
+2. validate the body (unknown fields fail)                                          -> 422, audited
+3. entitlement through the door (code), before any agent                           -> 403, audited, no claim data
 4. fetch file, compute facts, run agents, apply guardrails and precedence
+
+Exactly one API audit row is written per request: the handler's (richer) row when it writes one, otherwise the
+route guard's. Every response carries X-Request-Id, which keys the door's audit rows for the same request.
 """
 from __future__ import annotations
 
@@ -31,6 +34,9 @@ from ..security import AuthError, Principal, issue_obo_token, verify_user_token
 SERVICE = "api"
 log = logging.getLogger("claimsense.api")
 _STATIC = Path(__file__).with_name("static")
+# The only routes reachable without a token. Neither returns claim data: a liveness probe and the static UI
+# shell (the user pastes a token into it; every call it makes is guarded).
+PUBLIC_ROUTES = {("GET", "/health"), ("GET", "/")}
 
 
 def _error(status: int, code: str, message: str, request_id: str) -> JSONResponse:
@@ -42,25 +48,52 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
     settings = settings or get_settings()
     db = db or Database(settings.db_path)
     door_http = door_http or httpx.AsyncClient(base_url=settings.door_url, timeout=30)
-    app = FastAPI(title="ClaimSense AI", version="0.3")
+    # No /docs, /redoc or /openapi.json: every route is either guarded or listed in PUBLIC_ROUTES.
+    app = FastAPI(title="ClaimSense AI", version="0.4", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.db, app.state.runner = db, runner or OpenAIAgentRunner(settings.model)
 
-    def authenticate(authorization: str | None, request_id: str, action: str, resource: str) -> Principal | JSONResponse:
-        try:
-            return verify_user_token(settings.jwt_secret, authorization.removeprefix("Bearer ").strip() if authorization else None)
-        except AuthError as e:
-            db.audit(service=SERVICE, request_id=request_id, user_id=None, action=action, resource=resource,
-                     decision="DENY", reason=e.reason)
-            return _error(401, e.code, e.reason, request_id)
+    def audit(request: Request, *, action: str, resource: str, decision: str, reason: str | None = None,
+              detail: dict | None = None) -> None:
+        p = getattr(request.state, "principal", None)
+        db.audit(service=SERVICE, request_id=request.state.request_id, user_id=p.user_id if p else None,
+                 action=action, resource=resource, decision=decision, reason=reason, detail=detail)
+        request.state.audited = True
 
-    async def entitle(p: Principal, claim_number: str, request_id: str, action: str) -> DoorClient | JSONResponse:
-        door = DoorClient(door_http, issue_obo_token(settings.obo_secret, p, claim_number), request_id)
+    # ---- route guard: authentication on every route, one audit row for every call ---------------------------
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        request.state.request_id = str(uuid.uuid4())
+        request.state.audited = False
+        request.state.principal = None
+        route = f"route:{request.url.path}"
+        if (request.method, request.url.path) not in PUBLIC_ROUTES:
+            auth = request.headers.get("authorization", "")
+            try:
+                request.state.principal = verify_user_token(
+                    settings.jwt_secret, auth.removeprefix("Bearer ").strip() if auth.startswith("Bearer ") else None)
+            except AuthError as e:
+                audit(request, action=f"http {request.method}", resource=route, decision="DENY", reason=e.reason)
+                response = _error(401, e.code, e.reason, request.state.request_id)
+                response.headers["X-Request-Id"] = request.state.request_id
+                return response
+        response = await call_next(request)
+        if not request.state.audited:
+            ok = response.status_code < 400
+            audit(request, action=f"http {request.method}", resource=route, decision="ALLOW" if ok else "DENY",
+                  reason=None if ok else f"HTTP_{response.status_code}")
+        response.headers["X-Request-Id"] = request.state.request_id
+        return response
+
+    async def entitle(request: Request, claim_number: str, action: str) -> DoorClient | JSONResponse:
+        """Entitlement in code, through the door, before any agent can run."""
+        p: Principal = request.state.principal
+        door = DoorClient(door_http, issue_obo_token(settings.obo_secret, p, claim_number), request.state.request_id)
         try:
             await door.check_access(claim_number)
         except DoorError as e:
-            db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action=action,
-                     resource=f"claim:{claim_number}", decision="DENY", reason=e.message)
-            return _error(e.status, e.error_code, "Not entitled to this claim." if e.status == 403 else e.message, request_id)
+            audit(request, action=action, resource=f"claim:{claim_number}", decision="DENY", reason=e.message)
+            return _error(e.status, e.error_code, "Not entitled to this claim." if e.status == 403 else e.message,
+                          request.state.request_id)
         return door
 
     @app.get("/health")
@@ -72,32 +105,27 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
         return FileResponse(_STATIC / "index.html")
 
     @app.post("/decisions")
-    async def create_decision(request: Request, authorization: str | None = Header(None)):
-        request_id = str(uuid.uuid4())
+    async def create_decision(request: Request):
+        request_id = request.state.request_id
         try:
             body = await request.json()
         except json.JSONDecodeError:
             body = {}
         resource = f"claim:{body.get('claim_number', '?')}" if isinstance(body, dict) else "claim:?"
-        p = authenticate(authorization, request_id, "decision.create", resource)
-        if isinstance(p, JSONResponse):
-            return p
         try:
             req = FirstDecisionRequest.model_validate(body)
         except ValidationError as e:
-            db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action="decision.create",
-                     resource=resource, decision="DENY", reason="VALIDATION_FAILED")
+            audit(request, action="decision.create", resource=resource, decision="DENY", reason="VALIDATION_FAILED")
             return _error(422, "VALIDATION_FAILED", "; ".join(err["msg"] for err in e.errors())[:300], request_id)
         try:
-            door = await entitle(p, req.claim_number, request_id, "decision.create")
+            door = await entitle(request, req.claim_number, "decision.create")
             if isinstance(door, JSONResponse):
                 return door
             claim_file = await fetch_file(door, req.claim_number)
         except (httpx.HTTPError, DoorError) as e:
             # The door is the only way to the client systems: if it is down, say so; never guess.
             log.error("door unavailable: %s", type(e).__name__)
-            db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action="decision.create",
-                     resource=resource, decision="DENY", reason="DOOR_UNAVAILABLE")
+            audit(request, action="decision.create", resource=resource, decision="DENY", reason="DOOR_UNAVAILABLE")
             return _error(503, "DOOR_UNAVAILABLE", "The data-access service is unavailable; try again shortly.", request_id)
 
         key = claim_file.cache_key(app.state.runner.model_name)
@@ -110,33 +138,55 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
             # Fallback results are stored (adjusters can act on them) under a one-off key so they are never reused.
             store_key = key if result.outcome_origin != "fallback" else f"fallback:{result.recommendation_id}"
             response = db.save_recommendation(store_key, result.model_dump(mode="json"))
-        db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action="decision.create", resource=resource,
-                 decision="ALLOW", detail={"recommendation_id": response["recommendation_id"], "replayed": replayed,
-                                           "outcome": response["outcome"], "outcome_origin": response["outcome_origin"]})
+        audit(request, action="decision.create", resource=resource, decision="ALLOW",
+              detail={"recommendation_id": response["recommendation_id"], "replayed": replayed,
+                      "outcome": response["outcome"], "outcome_origin": response["outcome_origin"]})
         return response
 
+    @app.get("/decisions/{recommendation_id}")
+    async def get_decision(recommendation_id: str, request: Request):
+        rec = db.get_recommendation(recommendation_id)
+        if rec is None:
+            return _error(404, "NOT_FOUND", "Recommendation not found", request.state.request_id)
+        door = await entitle(request, rec["claim_number"], "decision.read")
+        if isinstance(door, JSONResponse):
+            return door
+        audit(request, action="decision.read", resource=f"recommendation:{recommendation_id}", decision="ALLOW",
+              detail={"claim_number": rec["claim_number"]})
+        return rec
+
+    @app.get("/audit")
+    async def export_audit(request: Request, request_id: str | None = None, user_id: str | None = None,
+                           resource: str | None = None, limit: int = 200):
+        """Audit export, supervisors only (role check in code)."""
+        p: Principal = request.state.principal
+        if p.role != "SUPERVISOR":
+            audit(request, action="audit.export", resource="audit", decision="DENY", reason="ROLE_REQUIRED:SUPERVISOR")
+            return _error(403, "FORBIDDEN", "Supervisor role required", request.state.request_id)
+        rows = [r for r in db.audit_rows(request_id)
+                if (not user_id or r["user_id"] == user_id) and (not resource or r["resource"] == resource)]
+        audit(request, action="audit.export", resource="audit", decision="ALLOW",
+              detail={"filters": {"request_id": request_id, "user_id": user_id, "resource": resource}, "rows": len(rows)})
+        return {"count": len(rows[-limit:]), "rows": rows[-limit:]}
+
     @app.post("/decisions/{recommendation_id}/action")
-    async def record_action(recommendation_id: str, request: Request, authorization: str | None = Header(None),
-                            idempotency_key: str | None = Header(None)):
-        request_id = str(uuid.uuid4())
+    async def record_action(recommendation_id: str, request: Request, idempotency_key: str | None = Header(None)):
+        request_id = request.state.request_id
         resource = f"recommendation:{recommendation_id}"
-        p = authenticate(authorization, request_id, "decision.record_action", resource)
-        if isinstance(p, JSONResponse):
-            return p
+        p: Principal = request.state.principal
         body = await request.json()
         try:
             req = RecordAdjusterActionRequest.model_validate({**body, "idempotency_key": idempotency_key or body.get("idempotency_key")},
                                                              strict=False)
         except ValidationError as e:
-            db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action="decision.record_action",
-                     resource=resource, decision="DENY", reason="VALIDATION_FAILED")
+            audit(request, action="decision.record_action", resource=resource, decision="DENY", reason="VALIDATION_FAILED")
             return _error(422, "VALIDATION_FAILED", "; ".join(err["msg"] for err in e.errors())[:300], request_id)
         if req.action == AdjusterAction.OVERRIDE and not req.override_reason_code:
             return _error(422, "VALIDATION_FAILED", "override_reason_code is required for OVERRIDE", request_id)
         rec = db.get_recommendation(str(req.recommendation_id))
         if rec is None or str(req.recommendation_id) != recommendation_id:
             return _error(404, "NOT_FOUND", "Recommendation not found", request_id)
-        door = await entitle(p, rec["claim_number"], request_id, "decision.record_action")
+        door = await entitle(request, rec["claim_number"], "decision.record_action")
         if isinstance(door, JSONResponse):
             return door
 
@@ -154,11 +204,9 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
                                             recorded_by=p.user_id, recorded_at=datetime.now(timezone.utc), replayed=False)
         out = resp.model_dump(mode="json")
         db.save_action(recommendation_id, str(req.idempotency_key), request_hash, out)
-        db.audit(service=SERVICE, request_id=request_id, user_id=p.user_id, action="decision.record_action",
-                 resource=resource, decision="ALLOW",
-                 detail={"action": req.action.value, "final_outcome": req.final_outcome.value,
-                         "override_reason_code": req.override_reason_code,
-                         "recommended_outcome": rec["outcome"]})
+        audit(request, action="decision.record_action", resource=resource, decision="ALLOW",
+              detail={"action": req.action.value, "final_outcome": req.final_outcome.value,
+                      "override_reason_code": req.override_reason_code, "recommended_outcome": rec["outcome"]})
         return out
 
     return app

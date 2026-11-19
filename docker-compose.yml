@@ -1,5 +1,6 @@
 # Local stack, one command:   docker compose up --build
-# UI and API: http://localhost:8000      Door (internal tools): not published
+# UI and API: http://localhost:8000      Door (HTTP tools + MCP at /mcp): http://127.0.0.1:8001, this machine only
+# Different host ports:      CLAIMSENSE_API_PORT=8100 CLAIMSENSE_DOOR_PORT=8101 docker compose up --build
 # Eval gate in a container:   docker compose --profile eval run --rm eval
 x-common: &common
   build: .
@@ -15,7 +16,7 @@ services:
   door:
     <<: *common
     command: ["uvicorn", "claimsense.door.app:app", "--factory", "--host", "0.0.0.0", "--port", "8001"]
-    expose: ["8001"]
+    ports: ["127.0.0.1:${CLAIMSENSE_DOOR_PORT:-8001}:8001"]  # every route but /health needs an OBO token
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
       interval: 5s
@@ -29,7 +30,7 @@ services:
       CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-5}
       CLAIMSENSE_DOOR_URL: http://door:8001
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-    ports: ["8000:8000"]
+    ports: ["${CLAIMSENSE_API_PORT:-8000}:8000"]
     depends_on:
       door:
         condition: service_healthy

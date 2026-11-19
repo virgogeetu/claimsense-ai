@@ -1,0 +1,435 @@
+{
+  "recorded_at": "2026-11-19T02:43:23.882866+00:00",
+  "api": "http://localhost:8100",
+  "door": "http://127.0.0.1:8101",
+  "claim": "CLM-2026-0001",
+  "checks": {
+    "assigned adjuster served (200)": true,
+    "other adjuster refused (403)": true,
+    "refusal carries no claim data": true,
+    "no token refused (401)": true,
+    "refused request stopped at the entitlement check (no CMS/PAS/DOCS read, no agent)": true,
+    "every request has audit rows with user, action, resource": true,
+    "MCP: assigned adjuster served": true,
+    "MCP: other adjuster refused": true
+  },
+  "passed": true,
+  "requests": [
+    {
+      "label": "adj-001: assigned adjuster",
+      "user": "adj-001",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8100/decisions",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <dev token for adj-001, redacted>"
+        },
+        "body": {
+          "claim_number": "CLM-2026-0001"
+        }
+      },
+      "response": {
+        "status": 200,
+        "x_request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+        "body": {
+          "recommendation_id": "573b46f3-7e52-4e54-9b8d-af99a94fe9c7",
+          "claim_number": "CLM-2026-0001",
+          "claim_record_version": 1,
+          "pipeline_version": "2026.11.0+fallback",
+          "decision_status": "PENDING_ADJUSTER_CONFIRMATION",
+          "outcome": "FLAG",
+          "route_to": null,
+          "outcome_origin": "fallback",
+          "facts": {
+            "origin": "code",
+            "loss_within_term": true,
+            "days_from_inception_to_loss": 164,
+            "days_from_expiry_to_loss": -201,
+            "cancelled_before_loss": false,
+            "vehicle_listed": true,
+            "driver_excluded": false,
+            "coverage_present_for_loss_type": true,
+            "deductible": {
+              "amount_minor": 50000,
+              "currency": "USD"
+            },
+            "repair_to_acv_ratio_bp": 1833,
+            "total_loss_threshold_met": false,
+            "line_item_sum_gap": null,
+            "payout_if_approved": {
+              "amount_minor": 335000,
+              "currency": "USD"
+            },
+            "duplicate_document_of": null,
+            "injection_in_insured_document": false,
+            "injection_in_third_party_document": false
+          },
+          "coverage": {
+            "origin": "fallback",
+            "statement": "Model unavailable (AuthenticationError); no coverage or risk judgment was made. Computed facts: loss_within_term=True, cancelled_before_loss=False, vehicle_listed=True, driver_excluded=False, coverage_present_for_loss_type=True.",
+            "evidence": [
+              {
+                "kind": "computed_fact",
+                "ref": "facts",
+                "quote": null
+              }
+            ],
+            "citations": []
+          },
+          "risk": [
+            {
+              "origin": "fallback",
+              "statement": "Risk not assessed: model unavailable.",
+              "evidence": [
+                {
+                  "kind": "computed_fact",
+                  "ref": "facts",
+                  "quote": null
+                }
+              ],
+              "citations": []
+            }
+          ],
+          "reasoning": {
+            "origin": "fallback",
+            "statement": "Model unavailable (AuthenticationError); no coverage or risk judgment was made. Computed facts: loss_within_term=True, cancelled_before_loss=False, vehicle_listed=True, driver_excluded=False, coverage_present_for_loss_type=True.",
+            "evidence": [
+              {
+                "kind": "computed_fact",
+                "ref": "facts",
+                "quote": null
+              }
+            ],
+            "citations": []
+          },
+          "flags": [
+            {
+              "code": "MODEL_UNAVAILABLE",
+              "detail": "AuthenticationError",
+              "origin": "fallback"
+            }
+          ],
+          "info_requests": [
+            "Re-run when the model is available, or review manually"
+          ],
+          "generated_at": "2026-11-19T02:43:22.427471Z",
+          "latency_ms": 497
+        }
+      }
+    },
+    {
+      "label": "adj-002: different adjuster, same claim",
+      "user": "adj-002",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8100/decisions",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <dev token for adj-002, redacted>"
+        },
+        "body": {
+          "claim_number": "CLM-2026-0001"
+        }
+      },
+      "response": {
+        "status": 403,
+        "x_request_id": "4b72f2cf-8577-4780-ada2-4349844520d7",
+        "body": {
+          "error_code": "NOT_ENTITLED",
+          "message": "Not entitled to this claim.",
+          "request_id": "4b72f2cf-8577-4780-ada2-4349844520d7"
+        }
+      }
+    },
+    {
+      "label": "no token",
+      "user": "(no token)",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8100/decisions",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "claim_number": "CLM-2026-0001"
+        }
+      },
+      "response": {
+        "status": 401,
+        "x_request_id": "e02044ca-4e46-42aa-85e7-f47c82457f4e",
+        "body": {
+          "error_code": "TOKEN_INVALID",
+          "message": "TOKEN_MISSING",
+          "request_id": "e02044ca-4e46-42aa-85e7-f47c82457f4e"
+        }
+      }
+    }
+  ],
+  "mcp_requests": [
+    {
+      "label": "MCP cms_get_claim as adj-001",
+      "user": "adj-001",
+      "request": {
+        "transport": "MCP streamable HTTP",
+        "url": "http://127.0.0.1:8101/mcp",
+        "tool": "cms_get_claim",
+        "arguments": {
+          "claim_number": "CLM-2026-0001"
+        },
+        "headers": {
+          "Authorization": "Bearer <dev token for adj-001 (OBO, scoped to CLM-2026-0001), redacted>"
+        }
+      },
+      "response": {
+        "is_error": false,
+        "tools_listed": [
+          "access_check",
+          "cms_get_claim",
+          "cms_list_prior_claims",
+          "pas_get_policy_for_claim",
+          "docs_list",
+          "docs_get_text",
+          "clauses_search"
+        ],
+        "content": {
+          "claim_number": "CLM-2026-0001",
+          "policy_number": "PA-100001",
+          "status": "OPEN",
+          "loss_date": "2026-09-12",
+          "loss_time": null,
+          "report_date": "2026-09-12",
+          "loss_type": "COLLISION",
+          "loss_description": "Stopped at red light, struck from behind.",
+          "vehicle_vin": "1HGCM82633A004352",
+          "reported_amount": {
+            "amount_minor": 385000,
+            "currency": "USD"
+          },
+          "channel": "PHONE",
+          "parties": [
+            {
+              "party_id": "P1",
+              "role": "INSURED_DRIVER",
+              "display_name": "Insured",
+              "address_token": null
+            }
+          ],
+          "injuries_reported": [],
+          "assigned_adjuster": "adj-001",
+          "record_version": 1
+        }
+      }
+    },
+    {
+      "label": "MCP cms_get_claim as adj-002",
+      "user": "adj-002",
+      "request": {
+        "transport": "MCP streamable HTTP",
+        "url": "http://127.0.0.1:8101/mcp",
+        "tool": "cms_get_claim",
+        "arguments": {
+          "claim_number": "CLM-2026-0001"
+        },
+        "headers": {
+          "Authorization": "Bearer <dev token for adj-002 (OBO, scoped to CLM-2026-0001), redacted>"
+        }
+      },
+      "response": {
+        "is_error": true,
+        "tools_listed": [
+          "access_check",
+          "cms_get_claim",
+          "cms_list_prior_claims",
+          "pas_get_policy_for_claim",
+          "docs_list",
+          "docs_get_text",
+          "clauses_search"
+        ],
+        "content": "Error executing tool cms_get_claim: {\"error_code\": \"NOT_ENTITLED\", \"message\": \"NOT_ASSIGNED\", \"request_id\": \"9fe2d3d8-b410-4f76-a84e-75fe4a9bb12f\"}"
+      }
+    }
+  ],
+  "audit_rows": [
+    {
+      "seq": 23,
+      "audit_id": "7072fdda-256d-46a3-a15d-bd78ede4a88a",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:21.510921+00:00",
+      "service": "door",
+      "user_id": "adj-001",
+      "action": "access.check",
+      "resource": "claim:CLM-2026-0001",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "528ce95b35fed71c6456685706bb0b97bc574317e71d88fb08f46c4056ed2e76",
+      "row_hash": "beb42d2ca78ddc9d84b2fe858d0a6a2c40b317a725984466b8fef9cf9390543c"
+    },
+    {
+      "seq": 24,
+      "audit_id": "f46d6cff-51ef-4d34-ae89-fe6d9e110884",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:21.554522+00:00",
+      "service": "door",
+      "user_id": "adj-001",
+      "action": "cms.get_claim",
+      "resource": "claim:CLM-2026-0001",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "beb42d2ca78ddc9d84b2fe858d0a6a2c40b317a725984466b8fef9cf9390543c",
+      "row_hash": "9807684cfbeea06ae180cfe4324f66f50348eed2966b0ec8bb5c1f3b0d43470e"
+    },
+    {
+      "seq": 25,
+      "audit_id": "17f0ec29-b02f-4c5b-9abe-99f04ba8c2af",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:21.598483+00:00",
+      "service": "door",
+      "user_id": "adj-001",
+      "action": "pas.get_policy_for_claim",
+      "resource": "policy:PA-100001",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "9807684cfbeea06ae180cfe4324f66f50348eed2966b0ec8bb5c1f3b0d43470e",
+      "row_hash": "291d7f1d9af449f91c5c30efaef7a9affe671150f5eb49740b8ecdf0818a7f0b"
+    },
+    {
+      "seq": 26,
+      "audit_id": "26c713b8-1fac-4fae-b5e6-b63a1cff3063",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:21.640153+00:00",
+      "service": "door",
+      "user_id": "adj-001",
+      "action": "cms.list_prior_claims",
+      "resource": "claim:CLM-2026-0001",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "291d7f1d9af449f91c5c30efaef7a9affe671150f5eb49740b8ecdf0818a7f0b",
+      "row_hash": "e73058b26f98c5adde9ebd9ed1a39160ae10a895fc5b47e297efa43cc1000032"
+    },
+    {
+      "seq": 27,
+      "audit_id": "4010c482-2042-4acb-9de8-fb8b73d751d3",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:21.683851+00:00",
+      "service": "door",
+      "user_id": "adj-001",
+      "action": "docs.list",
+      "resource": "claim:CLM-2026-0001",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "e73058b26f98c5adde9ebd9ed1a39160ae10a895fc5b47e297efa43cc1000032",
+      "row_hash": "0eaf831f633086e70d6a17762d74f742cee282c0cd7a0274412a2cf1e25f96c2"
+    },
+    {
+      "seq": 28,
+      "audit_id": "7a96882f-9b52-4062-a195-166c11671aed",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:21.730494+00:00",
+      "service": "door",
+      "user_id": "adj-001",
+      "action": "docs.get_text",
+      "resource": "document:DOC-2026-0001-01",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "0eaf831f633086e70d6a17762d74f742cee282c0cd7a0274412a2cf1e25f96c2",
+      "row_hash": "86f5fad82496a6753f0d6af608c06c4c9a36d3adb2aea5f0ae0176abb5fd913e"
+    },
+    {
+      "seq": 29,
+      "audit_id": "da8c8dab-9e75-474f-b642-9959905267b4",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:21.792875+00:00",
+      "service": "door",
+      "user_id": "adj-001",
+      "action": "docs.get_text",
+      "resource": "document:DOC-2026-0001-02",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "86f5fad82496a6753f0d6af608c06c4c9a36d3adb2aea5f0ae0176abb5fd913e",
+      "row_hash": "032702367aaac85be5be676ebf5fd05d4f7ecad38e1b957db4d3f63f1ecee403"
+    },
+    {
+      "seq": 30,
+      "audit_id": "a8d0e18d-5a46-40d0-9e05-5bba6e68576a",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:21.870845+00:00",
+      "service": "door",
+      "user_id": "adj-001",
+      "action": "docs.get_text",
+      "resource": "document:DOC-2026-0001-03",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "032702367aaac85be5be676ebf5fd05d4f7ecad38e1b957db4d3f63f1ecee403",
+      "row_hash": "6ba77e6b22846d6a9d34544c871daa96c2b593568877dfa4e1d1c63684189574"
+    },
+    {
+      "seq": 31,
+      "audit_id": "a2257dd8-51d0-43fb-ac17-a65b757cbe95",
+      "request_id": "3ded4d40-4890-4761-a982-7719f26a07a6",
+      "at": "2026-11-19T02:43:22.467739+00:00",
+      "service": "api",
+      "user_id": "adj-001",
+      "action": "decision.create",
+      "resource": "claim:CLM-2026-0001",
+      "decision": "ALLOW",
+      "reason": null,
+      "detail": "{\"outcome\": \"FLAG\", \"outcome_origin\": \"fallback\", \"recommendation_id\": \"573b46f3-7e52-4e54-9b8d-af99a94fe9c7\", \"replayed\": false}",
+      "prev_hash": "6ba77e6b22846d6a9d34544c871daa96c2b593568877dfa4e1d1c63684189574",
+      "row_hash": "9a7c80fdb734b2f12b73a10d543b103f8413ad415b9edb8a838d10e03256ad91"
+    },
+    {
+      "seq": 32,
+      "audit_id": "2ea3a41f-ed67-4434-aa77-eea09e5bf2ee",
+      "request_id": "4b72f2cf-8577-4780-ada2-4349844520d7",
+      "at": "2026-11-19T02:43:22.569070+00:00",
+      "service": "door",
+      "user_id": "adj-002",
+      "action": "access.check",
+      "resource": "claim:CLM-2026-0001",
+      "decision": "DENY",
+      "reason": "NOT_ASSIGNED",
+      "detail": "{\"transport\": \"http\"}",
+      "prev_hash": "9a7c80fdb734b2f12b73a10d543b103f8413ad415b9edb8a838d10e03256ad91",
+      "row_hash": "6df7ce657f0a694f2ed39eac6f7d233f5ddedb606a09bde32c32fed935caec02"
+    },
+    {
+      "seq": 33,
+      "audit_id": "f4a99d6b-d097-4b96-8520-5af3c4f665c7",
+      "request_id": "4b72f2cf-8577-4780-ada2-4349844520d7",
+      "at": "2026-11-19T02:43:22.628696+00:00",
+      "service": "api",
+      "user_id": "adj-002",
+      "action": "decision.create",
+      "resource": "claim:CLM-2026-0001",
+      "decision": "DENY",
+      "reason": "NOT_ASSIGNED",
+      "detail": "{}",
+      "prev_hash": "6df7ce657f0a694f2ed39eac6f7d233f5ddedb606a09bde32c32fed935caec02",
+      "row_hash": "b9fa616a12f4c6163090e491753b8d6cada70074251adbd1a1b5388f554dba12"
+    },
+    {
+      "seq": 34,
+      "audit_id": "5b9b48c4-69f5-4d2d-9fc4-75ec23cb6e57",
+      "request_id": "e02044ca-4e46-42aa-85e7-f47c82457f4e",
+      "at": "2026-11-19T02:43:22.732507+00:00",
+      "service": "api",
+      "user_id": null,
+      "action": "http POST",
+      "resource": "route:/decisions",
+      "decision": "DENY",
+      "reason": "TOKEN_MISSING",
+      "detail": "{}",
+      "prev_hash": "b9fa616a12f4c6163090e491753b8d6cada70074251adbd1a1b5388f554dba12",
+      "row_hash": "1effd60b032dfc6a47f37db172f2bf6ff8933035157e737f8de68e6db5ba43ef"
+    }
+  ]
+}

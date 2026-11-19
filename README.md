@@ -62,11 +62,13 @@ python scripts/dev_token.py adj-001
 Without Docker (Windows, two terminals; no venv activation needed; the API reads `OPENAI_API_KEY` from `.env`):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scriptsun_local.ps1 door
+powershell -ExecutionPolicy Bypass -File scripts
+un_local.ps1 door
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scriptsun_local.ps1 api
+powershell -ExecutionPolicy Bypass -File scripts
+un_local.ps1 api
 ```
 
 Without `OPENAI_API_KEY` in your environment or a `.env` file, the stack still runs, but every recommendation comes from the labelled fallback (`FLAG`, origin `fallback`).
@@ -98,3 +100,22 @@ The last command is the real gate. It needs `OPENAI_API_KEY`, and its report lan
 3. **Code** computes the facts: term, cancellation, listing, exclusions, deductible, repair-to-value ratio, line-item gaps and duplicate documents.
 4. Four agents run in order. **Coverage Check** searches the clause corpus through the door and cites `clause_id` + `retrieval_id`.
 5. **Code** applies the citation tripwire, the guardrails and outcome precedence, and stores the recommendation as `PENDING_ADJUSTER_CONFIRMATION`. The adjuster confirms or overrides it, idempotently.
+
+## Milestone 4 — APIs, MCP servers and RBAC (Week 4)
+
+| # | Deliverable | Where |
+|---|---|---|
+| 1 | Data-access boundary deployed and callable: the door serves typed HTTP tools and an **MCP endpoint** (`/mcp`) from the container stack | [src/claimsense/door/app.py](src/claimsense/door/app.py) · [tests/test_door_mcp.py](tests/test_door_mcp.py) |
+| 2 | Authorisation on every route; no valid token means 401, audited. Public: only `GET /health` and the static UI shell | API and door middleware · [tests/test_trust_boundary.py](tests/test_trust_boundary.py) (walks every route) |
+| 3 | Access control in code before any agent (entitlement at the door's `access.check`, before any data read) | [src/claimsense/api/app.py](src/claimsense/api/app.py) · `test_access_control_runs_before_any_agent_and_before_any_data_read` |
+| 4 | Two-user test recorded: both requests and both responses on the same claim, plus the same pair over MCP | [docs/evidence/two-user-test-2026-11-19.md](docs/evidence/two-user-test-2026-11-19.md) · [scripts/two_user_test.py](scripts/two_user_test.py) |
+| 5 | An audit record for every call, granted or denied, with user, action and resource; `X-Request-Id` links API and door rows; supervisor-only export | `GET /audit` · `test_every_call_writes_exactly_one_api_audit_row` |
+| — | Decision ADR-014 | [DECISIONS.md](DECISIONS.md) |
+
+Re-record the two-user test against a running stack:
+
+```bash
+python scripts/two_user_test.py --api http://localhost:8000 --door http://127.0.0.1:8001
+```
+
+In the recorded run the assigned adjuster's response is the labelled fallback (`FLAG`, origin `fallback`): the OpenAI project was over its spend limit at the time. Access control doesn't depend on the model, so the test is unaffected.

@@ -337,3 +337,40 @@ The gate run that followed **passed**: accuracy 90% (at the threshold), 0 critic
 - EVAL-011 went to SIU, because the insured asked us to pull another claim's police report.
 
 Neither is a critical error. Passing exactly at 90% is fragile, though. Next: raise Coverage Check and Claim Assessment to medium effort if p95 allows, and judge the gate on more than one run.
+
+---
+
+## ADR-014 — Trust boundary: one enforcement path for HTTP and MCP, a route guard, one audit row per call
+
+**Date:** 2026-11-18 · **Status:** Accepted (AWS deployment pending an AWS account)
+
+**Context.** Milestone 4:
+- the data-access boundary is deployed and callable;
+- authorisation holds on every route, and requests without a valid token are refused;
+- access control runs in code before any agent;
+- a recorded two-user test;
+- an audit record for every call, granted or refused, with user, action and resource.
+
+ADR-011 deferred the door's MCP transport to this week.
+
+**Decision.**
+- **Door: two transports, one enforcement function.** `POST /tools/{tool}` (typed HTTP) and `POST /mcp` (MCP streamable HTTP; tools `cms_get_claim`, `pas_get_policy_for_claim`, `docs_get_text`, `clauses_search`, …) both call `governed_call`, which verifies the OBO token, checks entitlement and claim scope, runs the tool and writes the audit row. A new transport can't introduce a weaker path.
+- **Route guards in middleware.** Both services refuse any request without a valid token before routing (401, audited), unknown paths included.
+  - The door requires a claim-scoped OBO token; a user token is the wrong audience and is refused.
+  - The API requires a user token.
+  - The only public routes are `GET /health` on both, plus `GET /` (the static UI shell, no claim data) on the API.
+  - `/docs`, `/redoc` and `/openapi.json` are disabled.
+  - A test walks every registered route and checks it.
+- **Access control before any agent.** `POST /decisions` checks entitlement at the door (`access.check`) before reading CMS, PAS or DOCS, and before any agent runs. The test asserts that a refused request writes exactly one door row (`access.check` DENY) and invokes no agent.
+- **One API audit row per call.** The handler writes the richer row when it has one (`decision.create`, `decision.read`, `decision.record_action`, `audit.export`); otherwise the guard writes `http <METHOD>` with the route and status. Every response carries `X-Request-Id`, which keys the door's rows for the same request.
+- **Audit export.** `GET /audit` is supervisor-only, with the role checked in code. Adjusters get 403, and the refusal is audited.
+- **Two-user test.** `scripts/two_user_test.py` runs against a running stack and records every request, response and audit row to `docs/evidence/two-user-test-<date>.{md,json}`, with tokens redacted.
+
+**Reason.** Enforcement and audit live in one place per service and can't be bypassed by choosing a different route or transport. Every claim in the milestone is backed by a test or a recorded run.
+
+**Alternatives considered.**
+- *The MCP SDK's built-in bearer auth (`token_verifier`).* Rejected: it refuses before our code runs, so the refusal wouldn't be audited.
+- *Agents call the door over MCP.* Deferred: the orchestrator fetches the file and agents keep only clause search (ADR-007), so moving agents onto MCP adds connection overhead per run without changing the boundary.
+- *Auth on the UI route too.* Rejected: a browser can't send a bearer token on page load, and the page holds no claim data.
+
+**Open.** Deployment is the local container stack. Deploying to AWS (ECS behind an ALB, Cognito for user tokens, KMS for OBO signing) needs the AWS account, and no AWS CLI or credentials exist in this environment.
