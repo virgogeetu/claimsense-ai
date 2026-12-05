@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,14 +35,20 @@ USERS = [("adj-001", "ADJUSTER", "assigned adjuster"), ("adj-002", "ADJUSTER", "
 
 
 def redact(headers: dict, who: str) -> dict:
-    return {k: (f"Bearer <dev token for {who}, redacted>" if k.lower() == "authorization" else v) for k, v in headers.items()}
+    return {k: (f"Bearer <token for {who}, redacted>" if k.lower() == "authorization" else v) for k, v in headers.items()}
+
+
+def user_token(who: str, role: str) -> str:
+    """A Cognito access token from CLAIMSENSE_TOKEN_<USER> (e.g. CLAIMSENSE_TOKEN_ADJ_001) when set, for a stack
+    on AWS; otherwise a local dev token."""
+    env = os.getenv(f"CLAIMSENSE_TOKEN_{who.upper().replace('-', '_')}")
+    return env.strip() if env else issue_user_token(get_settings().jwt_secret, who, role)
 
 
 def call_api(api: str, who: str | None, role: str | None, label: str) -> dict:
-    s = get_settings()
     headers = {"Content-Type": "application/json"}
     if who:
-        headers["Authorization"] = f"Bearer {issue_user_token(s.jwt_secret, who, role)}"
+        headers["Authorization"] = f"Bearer {user_token(who, role)}"
     body = {"claim_number": CLAIM}
     r = httpx.post(f"{api}/decisions", json=body, headers=headers, timeout=600)
     return {"label": label, "user": who or "(no token)",
@@ -68,8 +75,7 @@ async def call_mcp(door: str, who: str, role: str) -> dict:
 
 
 def audit_for(api: str, request_ids: list[str]) -> list[dict]:
-    s = get_settings()
-    headers = {"Authorization": f"Bearer {issue_user_token(s.jwt_secret, 'sup-001', 'SUPERVISOR')}"}
+    headers = {"Authorization": f"Bearer {user_token('sup-001', 'SUPERVISOR')}"}
     rows = []
     for rid in request_ids:
         r = httpx.get(f"{api}/audit", params={"request_id": rid}, headers=headers, timeout=30)
@@ -93,12 +99,13 @@ def summarise(body) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--api", default="http://localhost:8000")
-    ap.add_argument("--door", default="http://localhost:8001")
+    ap.add_argument("--door", default="http://localhost:8001",
+                    help="door URL for the MCP checks, or 'none' when it isn't reachable (on AWS the door has no public route)")
     args = ap.parse_args()
 
     records = [call_api(args.api, u, r, f"{u}: {why}") for u, r, why in USERS]
     records.append(call_api(args.api, None, None, "no token"))
-    mcp = [asyncio.run(call_mcp(args.door, u, r)) for u, r, _ in USERS]
+    mcp = [] if args.door == "none" else [asyncio.run(call_mcp(args.door, u, r)) for u, r, _ in USERS]
     rows = audit_for(args.api, [x["response"]["x_request_id"] for x in records])
 
     a, b, c = records
@@ -112,9 +119,11 @@ def main() -> int:
         "every request has audit rows with user, action, resource":
             all(any(r["request_id"] == x["response"]["x_request_id"] for r in rows) for x in records)
             and all(r["action"] and r["resource"] and r["decision"] for r in rows),
-        "MCP: assigned adjuster served": not mcp[0]["response"]["is_error"],
-        "MCP: other adjuster refused": mcp[1]["response"]["is_error"] and "NOT_ENTITLED" in json.dumps(mcp[1]["response"]["content"]),
     }
+    if mcp:
+        checks["MCP: assigned adjuster served"] = not mcp[0]["response"]["is_error"]
+        checks["MCP: other adjuster refused"] = (mcp[1]["response"]["is_error"]
+                                                and "NOT_ENTITLED" in json.dumps(mcp[1]["response"]["content"]))
     stamp = datetime.now(timezone.utc)
     out = {"recorded_at": stamp.isoformat(), "api": args.api, "door": args.door, "claim": CLAIM,
            "checks": checks, "passed": all(checks.values()), "requests": records, "mcp_requests": mcp, "audit_rows": rows}

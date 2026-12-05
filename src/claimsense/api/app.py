@@ -26,10 +26,10 @@ from ..agentset import AgentRunner, OpenAIAgentRunner
 from ..config import Settings, get_settings
 from ..contracts.decision import (AdjusterAction, DecisionStatus, FirstDecisionRequest, RecordAdjusterActionRequest,
                                   RecordAdjusterActionResponse)
-from ..db import Database
+from ..db import Database, open_database
 from ..door.client import DoorClient, DoorError
 from ..pipeline import decide, fetch_file
-from ..security import AuthError, Principal, issue_obo_token, verify_user_token
+from ..security import AuthError, Principal, UserTokenVerifier, issue_obo_token
 
 SERVICE = "api"
 log = logging.getLogger("claimsense.api")
@@ -46,11 +46,12 @@ def _error(status: int, code: str, message: str, request_id: str) -> JSONRespons
 def create_app(settings: Settings | None = None, db: Database | None = None,
                door_http: httpx.AsyncClient | None = None, runner: AgentRunner | None = None) -> FastAPI:
     settings = settings or get_settings()
-    db = db or Database(settings.db_path)
+    db = db or open_database(settings)
     door_http = door_http or httpx.AsyncClient(base_url=settings.door_url, timeout=30)
     # No /docs, /redoc or /openapi.json: every route is either guarded or listed in PUBLIC_ROUTES.
     app = FastAPI(title="ClaimSense AI", version="0.4", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.db, app.state.runner = db, runner or OpenAIAgentRunner(settings.model)
+    user_tokens = UserTokenVerifier(settings)  # dev HS256 locally, Cognito RS256 in AWS
 
     def audit(request: Request, *, action: str, resource: str, decision: str, reason: str | None = None,
               detail: dict | None = None) -> None:
@@ -69,8 +70,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
         if (request.method, request.url.path) not in PUBLIC_ROUTES:
             auth = request.headers.get("authorization", "")
             try:
-                request.state.principal = verify_user_token(
-                    settings.jwt_secret, auth.removeprefix("Bearer ").strip() if auth.startswith("Bearer ") else None)
+                request.state.principal = user_tokens.verify(
+                    auth.removeprefix("Bearer ").strip() if auth.startswith("Bearer ") else None)
             except AuthError as e:
                 audit(request, action=f"http {request.method}", resource=route, decision="DENY", reason=e.reason)
                 response = _error(401, e.code, e.reason, request.state.request_id)

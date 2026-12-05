@@ -119,3 +119,7 @@ python scripts/two_user_test.py --api http://localhost:8000 --door http://127.0.
 ```
 
 In the recorded run the assigned adjuster's response is the labelled fallback (`FLAG`, origin `fallback`): the OpenAI project was over its spend limit at the time. Access control doesn't depend on the model, so the test is unaffected.
+
+## AWS deployment
+
+The whole stack is defined as code in [`infra/`](infra/) (AWS CDK, Python): ECS Fargate, RDS PostgreSQL, Cognito, CloudFront, CloudWatch, and a GitHub OIDC deploy role. Step-by-step onboarding, costs and teardown: [docs/10-aws-onboarding.md](docs/10-aws-onboarding.md). Helper scripts are in `scripts/aws/`. The decision is recorded as ADR-015.

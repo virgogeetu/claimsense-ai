@@ -374,3 +374,38 @@ ADR-011 deferred the door's MCP transport to this week.
 - *Auth on the UI route too.* Rejected: a browser can't send a bearer token on page load, and the page holds no claim data.
 
 **Open.** Deployment is the local container stack. Deploying to AWS (ECS behind an ALB, Cognito for user tokens, KMS for OBO signing) needs the AWS account, and no AWS CLI or credentials exist in this environment.
+
+---
+
+## ADR-015 — AWS deployment: CDK stack, Fargate + RDS + Cognito, CloudFront for HTTPS, no NAT
+
+**Date:** 2026-12-04 · **Status:** Accepted (written and synthesized; first `cdk deploy` waits on the lab AWS account)
+
+**Context.** The brief requires hosting, observability and recovery on AWS, plus a deployed frontend URL. ADR-008 chose ECS Fargate, RDS PostgreSQL and Cognito, and the stack has to fit a lab account and a capstone budget.
+
+**Decision.**
+- **One CDK (Python) stack** in `infra/`: VPC (2 AZs, public + isolated subnets, no NAT), ECR, RDS PostgreSQL 16 (`t4g.micro`, encrypted, isolated), Cognito (groups `ADJUSTER` and `SUPERVISOR`), ECS cluster with two Fargate services (API, and the door with no public route, reached via Cloud Map), ALB, CloudFront, Secrets Manager, CloudWatch dashboard and alarms, and the GitHub OIDC CI role.
+- **Code changes for the cloud:**
+  - `PostgresDatabase`, with the same tables as SQLite. Audit is append-only by trigger, and an advisory lock keeps the hash chain intact across the API and door tasks.
+  - `CLAIMSENSE_AUTH_MODE=cognito`: RS256 Cognito *access* tokens verified against the JWKS, issuer, `client_id` and `token_use`; role taken from the Cognito group.
+  - The database URL is built from the RDS secret's fields, which ECS injects.
+- **HTTPS without a domain:** CloudFront in front of the ALB. The ALB answers 403 unless the request carries a secret origin header that only CloudFront sends. The secret is resolved from Secrets Manager at deploy time and never appears in the template.
+- **CI:** after the gate, push `:<sha>` and `:latest`, then `update-service --force-new-deployment` and wait for stability. The deployment circuit breaker rolls back failed deploys.
+
+**Reason.**
+- Closest to the architecture already approved (ADR-008).
+- No NAT gateway saves about $32/month; security groups still admit only ALB → API → door → database.
+- CloudFront provides TLS so bearer tokens never travel in clear text, without buying a domain.
+
+**Alternatives considered.**
+- *NAT gateway with private subnets for the tasks.* Rejected for cost. Revisit for production.
+- *ALB with HTTP only.* Rejected: tokens would cross the internet unencrypted.
+- *ACM certificate on the ALB.* Needs a domain we don't have. Use it if the client provides one.
+- *KMS asymmetric key to sign OBO tokens (as sketched in ADR-007).* Deferred: HS256 with a generated secret from Secrets Manager, shared by two tasks, is sufficient for the pilot.
+- *Terraform.* Rejected: CDK keeps the infrastructure in the project's language.
+
+**Verification so far.**
+- The stack synthesizes (66 resources, no warnings).
+- The container image connects to Postgres from the same `DB_*` variables ECS injects.
+- 60 tests pass, including the full two-user flow on PostgreSQL 16 and the Cognito checks (wrong client, ID token, no group, expired, foreign key).
+- Not yet done: a real `cdk deploy`, which needs the lab account (see `docs/10-aws-onboarding.md`).

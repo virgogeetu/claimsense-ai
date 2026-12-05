@@ -23,7 +23,7 @@ from ..config import Settings, get_settings
 from ..contracts.cms import ClaimRecord, GetClaimRequest, ListPriorClaimsRequest, ListPriorClaimsResponse
 from ..contracts.docs import DocumentMeta, DocumentText, GetDocumentTextRequest, ListDocumentsRequest, ListDocumentsResponse
 from ..contracts.pas import ClauseHit, GetPolicyForClaimRequest, PolicySnapshot, SearchClausesRequest, SearchClausesResponse
-from ..db import Database, now_iso
+from ..db import Database, now_iso, open_database
 from ..fixtures import Fixtures, load_fixtures
 from ..guardrails import redact_pii, scan_injection
 from ..retrieval import ClauseIndex
@@ -50,7 +50,7 @@ def create_door_app(settings: Settings | None = None, db: Database | None = None
     settings = settings or get_settings()
     fx: Fixtures = load_fixtures(settings.data_dir)
     index = ClauseIndex(fx.clauses)
-    db = db or Database(settings.db_path)
+    db = db or open_database(settings)
     mcp = MCPServer(name="claimsense-door", instructions="Governed, audited, claim-scoped access to CMS, PAS and DOCS.")
 
     @contextlib.asynccontextmanager
