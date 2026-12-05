@@ -1,5 +1,5 @@
 {
-  "app": "python app.py",
+  "app": "python launch.py",
   "watch": { "include": ["**"], "exclude": ["cdk.out", "**/__pycache__"] },
   "context": {
     "@aws-cdk/aws-ecs:enableImdsBlockingDeprecatedFeature": false,

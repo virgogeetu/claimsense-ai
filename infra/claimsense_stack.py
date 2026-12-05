@@ -116,6 +116,7 @@ class ClaimSenseStack(Stack):
                                   task_definition=door_td, desired_count=desired_count, assign_public_ip=True,
                                   security_groups=[door_sg], vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PUBLIC),
                                   circuit_breaker=ecs.DeploymentCircuitBreaker(rollback=True),
+                                  min_healthy_percent=100, max_healthy_percent=200,  # start new task before stopping old
                                   cloud_map_options=ecs.CloudMapOptions(name="door", cloud_map_namespace=namespace))
 
         # ---- API: behind the ALB, which only forwards requests carrying CloudFront's origin header ----------
@@ -129,6 +130,7 @@ class ClaimSenseStack(Stack):
                                  task_definition=api_td, desired_count=desired_count, assign_public_ip=True,
                                  security_groups=[api_sg], vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PUBLIC),
                                  circuit_breaker=ecs.DeploymentCircuitBreaker(rollback=True),
+                                  min_healthy_percent=100, max_healthy_percent=200,  # start new task before stopping old
                                  health_check_grace_period=Duration.seconds(60))
         api.node.add_dependency(door)
 
