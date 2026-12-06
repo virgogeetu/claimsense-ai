@@ -1,0 +1,27 @@
+# Add-on for a single server (e.g. one EC2 instance), used together with ../../docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/ec2/docker-compose.https.yml up -d --build
+#
+# Caddy terminates HTTPS on 80/443 with an automatic Let's Encrypt certificate for CLAIMSENSE_HOSTNAME and proxies
+# to the API. Set CLAIMSENSE_API_BIND=127.0.0.1 in .env so the API (like the door) is reachable only through Caddy.
+services:
+  api:
+    restart: unless-stopped
+
+  door:
+    restart: unless-stopped
+
+  https:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["80:80", "443:443"]
+    environment:
+      CLAIMSENSE_HOSTNAME: ${CLAIMSENSE_HOSTNAME:?set CLAIMSENSE_HOSTNAME in .env, e.g. 3-90-12-34.sslip.io}
+    volumes:
+      - ./deploy/ec2/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

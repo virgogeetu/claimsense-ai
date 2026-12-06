@@ -30,7 +30,11 @@ services:
       CLAIMSENSE_MODEL: ${CLAIMSENSE_MODEL:-gpt-5}
       CLAIMSENSE_DOOR_URL: http://door:8001
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-    ports: ["${CLAIMSENSE_API_PORT:-8000}:8000"]
+      # dev = HS256 dev tokens (scripts/dev_token.py); cognito = Cognito access tokens (set the two below too)
+      CLAIMSENSE_AUTH_MODE: ${CLAIMSENSE_AUTH_MODE:-dev}
+      COGNITO_ISSUER: ${COGNITO_ISSUER:-}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
+    ports: ["${CLAIMSENSE_API_BIND:-0.0.0.0}:${CLAIMSENSE_API_PORT:-8000}:8000"]  # 127.0.0.1 behind a proxy
     depends_on:
       door:
         condition: service_healthy

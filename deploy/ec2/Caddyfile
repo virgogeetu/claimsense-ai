@@ -1,0 +1,16 @@
+# HTTPS in front of the ClaimSense API. Caddy obtains and renews the certificate automatically.
+{$CLAIMSENSE_HOSTNAME} {
+	encode gzip
+	reverse_proxy api:8000 {
+		# A first decision runs four agents and can take a minute or two.
+		transport http {
+			read_timeout 300s
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+}
