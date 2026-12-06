@@ -24,7 +24,7 @@ Audience: VP Claims Ops (Approver), Director Auto Claims, a claims supervisor, t
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Title slide | "Today a first pass takes an adjuster hours across three systems. ClaimSense does it in about a minute, writes down why, and still leaves the decision with a licensed adjuster." |
+| 0:00 | Title slide ([deck](https://claude.ai/artifact/MqwozfbQQz4efHc62UBfc4)) | "Today a first pass takes an adjuster hours across three systems. ClaimSense does it in about a minute, writes down why, and still leaves the decision with a licensed adjuster." |
 | 0:45 | UI as **adj-001**, claim **CLM-2026-1031** (live) | The four agents run: Document Intake, Coverage Check, Claim Assessment, Decision Draft. Point at **APPROVE**, origin **model**, the **clause citations**, and the **computed facts** (origin **code**: dates and money never come from the model) |
 | 2:30 | **CLM-2026-0007** | "The status field says ACTIVE." The system still **DENIES**, because code computed that the loss was 3 days after the term ended, and Coverage Check cites the policy-period clause. "A rule table would have paid this." |
 | 3:30 | **CLM-2026-0015** → ROUTE / TOTAL_LOSS; **CLM-2026-0011** → FLAG with "police report" request | Specialist routing, and a precise information request instead of a guess |

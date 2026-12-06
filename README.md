@@ -132,6 +132,6 @@ The whole stack is defined as code in [`infra/`](infra/) (AWS CDK, Python): ECS 
 | 2 | Operational dashboard (call volume, 5xx error rate, p95 latency) with two alarms | UI → **Operations** (`GET /ops/metrics`, supervisors) · [src/claimsense/ops.py](src/claimsense/ops.py) · CloudWatch dashboard and alarms on AWS (`infra/`) |
 | 3 | Incident drill: bad release, alarm, rollback, verified recovery (**31 s**), one-page report | [docs/incidents/INC-20261206-drill.md](docs/incidents/INC-20261206-drill.md) · [scripts/incident_drill.py](scripts/incident_drill.py) |
 | 4 | Runbook: add a user, roll back, escalate a flagged claim, update the policy corpus | [docs/runbook.md](docs/runbook.md) |
-| 5 | Client presentation with a live demonstration | [docs/demo-script.md](docs/demo-script.md) · presentation deck (link in the handover pack) |
+| 5 | Client presentation with a live demonstration | [docs/demo-script.md](docs/demo-script.md) · [presentation deck](https://claude.ai/artifact/MqwozfbQQz4efHc62UBfc4) |
 | 6 | Handover pack and observation document | [docs/handover/README.md](docs/handover/README.md) · [docs/observation-document.md](docs/observation-document.md) |
 | — | Decision ADR-016 | [DECISIONS.md](DECISIONS.md) |

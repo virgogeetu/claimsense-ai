@@ -37,7 +37,7 @@ ClaimSense is a claims adjudication co-pilot for a motor insurer. For a claim, i
 | | Operational dashboard and alarms | UI → **Operations** (`GET /ops/metrics`); CloudWatch dashboard **ClaimSense** on AWS |
 | | Incident drill and report | [incidents/](../incidents/) · [evidence/incident-drill-*.json](../evidence/) |
 | | Runbook (four procedures) | [runbook.md](../runbook.md) |
-| | Client presentation and demo script | [demo-script.md](../demo-script.md) · presentation deck (link in the final submission) |
+| | Client presentation and demo script | [demo-script.md](../demo-script.md) · [presentation deck](https://claude.ai/artifact/MqwozfbQQz4efHc62UBfc4) (private until shared) |
 | | Observation document (final submission) | [observation-document.md](../observation-document.md) |
 | **Cloud** | AWS infrastructure as code | `infra/` (CDK) · [10-aws-onboarding.md](../10-aws-onboarding.md) |
 | | Console-only deployment | `deploy/claimsense-console.template.json` · [11-aws-console-deployment.md](../11-aws-console-deployment.md) |
