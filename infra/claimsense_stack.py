@@ -14,7 +14,8 @@ groups accept traffic only from the ALB (API) or the API (door). The database ha
 """
 from __future__ import annotations
 
-from aws_cdk import (CfnOutput, Duration, RemovalPolicy, SecretValue, Stack, aws_certificatemanager as acm,
+from aws_cdk import (CfnCondition, CfnOutput, CfnParameter, Duration, Fn, RemovalPolicy, SecretValue, Stack,
+                     aws_certificatemanager as acm,
                      aws_cloudfront as cf, aws_cloudfront_origins as origins, aws_cloudwatch as cw,
                      aws_cloudwatch_actions as cw_actions, aws_cognito as cognito, aws_ec2 as ec2, aws_ecr as ecr,
                      aws_ecs as ecs, aws_elasticloadbalancingv2 as elbv2, aws_iam as iam, aws_logs as logs,
@@ -27,8 +28,22 @@ ORIGIN_HEADER = "X-Origin-Verify"
 
 class ClaimSenseStack(Stack):
     def __init__(self, scope: Construct, cid: str, *, image_tag: str, desired_count: int, model: str,
-                 github_repo: str, create_github_oidc: bool, alarm_email: str | None, **kw) -> None:
+                 github_repo: str, create_github_oidc: bool, alarm_email: str | None, console_mode: bool = False,
+                 **kw) -> None:
         super().__init__(scope, cid, **kw)
+        # Console mode: a self-contained template for the CloudFormation console (no CDK, no bootstrap, no asset
+        # Lambdas). The deploy-time choices become stack parameters on the console form.
+        if console_mode:
+            p_count = CfnParameter(self, "DesiredCount", type="Number", default=0, allowed_values=["0", "1", "2"],
+                                   description="Tasks per service. 0 until the image is in ECR, then 1.")
+            p_tag = CfnParameter(self, "ImageTag", default="latest", description="Image tag in the claimsense ECR repo")
+            p_model = CfnParameter(self, "Model", default=model, description="OpenAI model for the agents")
+            p_repo = CfnParameter(self, "GitHubRepo", default=github_repo, description="owner/name allowed to deploy via CI")
+            p_oidc = CfnParameter(self, "CreateGitHubOidcProvider", default="yes", allowed_values=["yes", "no"],
+                                  description="no if the account already has token.actions.githubusercontent.com")
+            p_email = CfnParameter(self, "AlarmEmail", default="", description="Email for alarm notifications (optional)")
+            desired_count, image_tag, model, github_repo = (p_count.value_as_number, p_tag.value_as_string,
+                                                            p_model.value_as_string, p_repo.value_as_string)
 
         # ---- network ----------------------------------------------------------------------------------------
         vpc = ec2.Vpc(self, "Vpc", max_azs=2, nat_gateways=0, subnet_configuration=[
@@ -82,7 +97,8 @@ class ClaimSenseStack(Stack):
 
         # ---- images, cluster, logs -------------------------------------------------------------------------
         repo = ecr.Repository(self, "Repo", repository_name="claimsense", image_scan_on_push=True,
-                              removal_policy=RemovalPolicy.DESTROY, empty_on_delete=True,
+                              # empty_on_delete needs a CDK asset Lambda; in console mode delete images by hand
+                              removal_policy=RemovalPolicy.DESTROY, empty_on_delete=not console_mode,
                               lifecycle_rules=[ecr.LifecycleRule(max_image_count=30)])
         image = ecs.ContainerImage.from_ecr_repository(repo, image_tag)
         cluster = ecs.Cluster(self, "Cluster", cluster_name="claimsense", vpc=vpc,
@@ -168,7 +184,11 @@ class ClaimSenseStack(Stack):
                                        using_metrics={"calls": calls, "err": errors5xx}, period=Duration.minutes(5))
         p95 = lb.target_response_time(period=Duration.minutes(5), statistic="p95")
         topic = sns.Topic(self, "Alarms", topic_name="claimsense-alarms")
-        if alarm_email:
+        if console_mode:
+            has_email = CfnCondition(self, "HasAlarmEmail", expression=Fn.condition_not(Fn.condition_equals(p_email, "")))
+            sns.CfnSubscription(self, "AlarmEmailSub", topic_arn=topic.topic_arn, protocol="email",
+                                endpoint=p_email.value_as_string).cfn_options.condition = has_email
+        elif alarm_email:
             topic.add_subscription(subs.EmailSubscription(alarm_email))
         alarms = [
             cw.Alarm(self, "P95Latency", alarm_name="claimsense-p95-latency-over-120s", metric=p95, threshold=120,
@@ -191,7 +211,14 @@ class ClaimSenseStack(Stack):
 
         # ---- CI: GitHub Actions deploys through OIDC (no long-lived keys) -----------------------------------
         provider_arn = f"arn:aws:iam::{self.account}:oidc-provider/token.actions.githubusercontent.com"
-        if create_github_oidc:
+        if console_mode:  # native CloudFormation resource (no Lambda), created only if the parameter says so
+            make_oidc = CfnCondition(self, "MakeGitHubOidc", expression=Fn.condition_equals(p_oidc, "yes"))
+            iam.CfnOIDCProvider(self, "GitHubOidcProvider", url="https://token.actions.githubusercontent.com",
+                                client_id_list=["sts.amazonaws.com"],
+                                thumbprint_list=["6938fd4d98bab03faadb97b34396831e3780aea1",
+                                                 "1c58a3a8518e8759bf075b76b750d4f2df264fcd"]
+                                ).cfn_options.condition = make_oidc
+        elif create_github_oidc:
             provider_arn = iam.OpenIdConnectProvider(self, "GitHubOidc", url="https://token.actions.githubusercontent.com",
                                                      client_ids=["sts.amazonaws.com"]).open_id_connect_provider_arn
         ci_role = iam.Role(self, "CiRole", role_name="claimsense-github-ci", max_session_duration=Duration.hours(1),

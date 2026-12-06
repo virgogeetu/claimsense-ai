@@ -1,0 +1,3243 @@
+{
+ "Description": "ClaimSense AI: claims adjudication co-pilot (synthetic data only)",
+ "Parameters": {
+  "DesiredCount": {
+   "Type": "Number",
+   "Default": 0,
+   "AllowedValues": [
+    "0",
+    "1",
+    "2"
+   ],
+   "Description": "Tasks per service. 0 until the image is in ECR, then 1."
+  },
+  "ImageTag": {
+   "Type": "String",
+   "Default": "latest",
+   "Description": "Image tag in the claimsense ECR repo"
+  },
+  "Model": {
+   "Type": "String",
+   "Default": "gpt-5",
+   "Description": "OpenAI model for the agents"
+  },
+  "GitHubRepo": {
+   "Type": "String",
+   "Default": "virgogeetu/claimsense-ai",
+   "Description": "owner/name allowed to deploy via CI"
+  },
+  "CreateGitHubOidcProvider": {
+   "Type": "String",
+   "Default": "yes",
+   "AllowedValues": [
+    "yes",
+    "no"
+   ],
+   "Description": "no if the account already has token.actions.githubusercontent.com"
+  },
+  "AlarmEmail": {
+   "Type": "String",
+   "Default": "",
+   "Description": "Email for alarm notifications (optional)"
+  }
+ },
+ "Resources": {
+  "Vpc8378EB38": {
+   "Type": "AWS::EC2::VPC",
+   "Properties": {
+    "CidrBlock": "10.0.0.0/16",
+    "EnableDnsHostnames": true,
+    "EnableDnsSupport": true,
+    "InstanceTenancy": "default",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/Resource"
+   }
+  },
+  "VpcpublicSubnet1Subnet2BB74ED7": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      0,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.0.0.0/24",
+    "MapPublicIpOnLaunch": true,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "public"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Public"
+     },
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc/publicSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/publicSubnet1/Subnet"
+   }
+  },
+  "VpcpublicSubnet1RouteTable15C15F8E": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc/publicSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/publicSubnet1/RouteTable"
+   }
+  },
+  "VpcpublicSubnet1RouteTableAssociation4E83B6E4": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "VpcpublicSubnet1RouteTable15C15F8E"
+    },
+    "SubnetId": {
+     "Ref": "VpcpublicSubnet1Subnet2BB74ED7"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/publicSubnet1/RouteTableAssociation"
+   }
+  },
+  "VpcpublicSubnet1DefaultRouteB88F9E93": {
+   "Type": "AWS::EC2::Route",
+   "Properties": {
+    "DestinationCidrBlock": "0.0.0.0/0",
+    "GatewayId": {
+     "Ref": "VpcIGWD7BA715C"
+    },
+    "RouteTableId": {
+     "Ref": "VpcpublicSubnet1RouteTable15C15F8E"
+    }
+   },
+   "DependsOn": [
+    "VpcVPCGWBF912B6E"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/publicSubnet1/DefaultRoute"
+   }
+  },
+  "VpcpublicSubnet2SubnetE34B022A": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      1,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.0.1.0/24",
+    "MapPublicIpOnLaunch": true,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "public"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Public"
+     },
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc/publicSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/publicSubnet2/Subnet"
+   }
+  },
+  "VpcpublicSubnet2RouteTableC5A6DF77": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc/publicSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/publicSubnet2/RouteTable"
+   }
+  },
+  "VpcpublicSubnet2RouteTableAssociationCCE257FF": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "VpcpublicSubnet2RouteTableC5A6DF77"
+    },
+    "SubnetId": {
+     "Ref": "VpcpublicSubnet2SubnetE34B022A"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/publicSubnet2/RouteTableAssociation"
+   }
+  },
+  "VpcpublicSubnet2DefaultRoute732F0BEB": {
+   "Type": "AWS::EC2::Route",
+   "Properties": {
+    "DestinationCidrBlock": "0.0.0.0/0",
+    "GatewayId": {
+     "Ref": "VpcIGWD7BA715C"
+    },
+    "RouteTableId": {
+     "Ref": "VpcpublicSubnet2RouteTableC5A6DF77"
+    }
+   },
+   "DependsOn": [
+    "VpcVPCGWBF912B6E"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/publicSubnet2/DefaultRoute"
+   }
+  },
+  "VpcdataSubnet1SubnetE2B009FB": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      0,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.0.2.0/24",
+    "MapPublicIpOnLaunch": false,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "data"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Isolated"
+     },
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc/dataSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/dataSubnet1/Subnet"
+   }
+  },
+  "VpcdataSubnet1RouteTableAF5F53E0": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc/dataSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/dataSubnet1/RouteTable"
+   }
+  },
+  "VpcdataSubnet1RouteTableAssociation9E9FDBBB": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "VpcdataSubnet1RouteTableAF5F53E0"
+    },
+    "SubnetId": {
+     "Ref": "VpcdataSubnet1SubnetE2B009FB"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/dataSubnet1/RouteTableAssociation"
+   }
+  },
+  "VpcdataSubnet2SubnetAD08DFFF": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      1,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.0.3.0/24",
+    "MapPublicIpOnLaunch": false,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "data"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Isolated"
+     },
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc/dataSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/dataSubnet2/Subnet"
+   }
+  },
+  "VpcdataSubnet2RouteTable94FA483A": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc/dataSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/dataSubnet2/RouteTable"
+   }
+  },
+  "VpcdataSubnet2RouteTableAssociation6C8F2058": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "VpcdataSubnet2RouteTable94FA483A"
+    },
+    "SubnetId": {
+     "Ref": "VpcdataSubnet2SubnetAD08DFFF"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/dataSubnet2/RouteTableAssociation"
+   }
+  },
+  "VpcIGWD7BA715C": {
+   "Type": "AWS::EC2::InternetGateway",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "Name",
+      "Value": "ClaimSense/Vpc"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/IGW"
+   }
+  },
+  "VpcVPCGWBF912B6E": {
+   "Type": "AWS::EC2::VPCGatewayAttachment",
+   "Properties": {
+    "InternetGatewayId": {
+     "Ref": "VpcIGWD7BA715C"
+    },
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Vpc/VPCGW"
+   }
+  },
+  "AlbSg1155C1BE": {
+   "Type": "AWS::EC2::SecurityGroup",
+   "Properties": {
+    "GroupDescription": "ALB: HTTP from CloudFront (header-checked)",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "Allow all outbound traffic by default",
+      "IpProtocol": "-1"
+     }
+    ],
+    "SecurityGroupIngress": [
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "CloudFront origin fetches",
+      "FromPort": 80,
+      "IpProtocol": "tcp",
+      "ToPort": 80
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/AlbSg/Resource"
+   }
+  },
+  "ApiSg8419ACD7": {
+   "Type": "AWS::EC2::SecurityGroup",
+   "Properties": {
+    "GroupDescription": "API tasks: only from the ALB",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "Allow all outbound traffic by default",
+      "IpProtocol": "-1"
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiSg/Resource"
+   }
+  },
+  "ApiSgfromClaimSenseAlbSg6AD2595A80004A2CC294": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "ALB to API",
+    "FromPort": 8000,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "ApiSg8419ACD7",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "AlbSg1155C1BE",
+      "GroupId"
+     ]
+    },
+    "ToPort": 8000
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiSg/from ClaimSenseAlbSg6AD2595A:8000"
+   }
+  },
+  "DoorSgF374F686": {
+   "Type": "AWS::EC2::SecurityGroup",
+   "Properties": {
+    "GroupDescription": "Door tasks: only from the API",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "Allow all outbound traffic by default",
+      "IpProtocol": "-1"
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorSg/Resource"
+   }
+  },
+  "DoorSgfromClaimSenseApiSg9C0D9FF48001FA016D3B": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "API to door (OBO token required)",
+    "FromPort": 8001,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "DoorSgF374F686",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "ApiSg8419ACD7",
+      "GroupId"
+     ]
+    },
+    "ToPort": 8001
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorSg/from ClaimSenseApiSg9C0D9FF4:8001"
+   }
+  },
+  "DbSg495F8305": {
+   "Type": "AWS::EC2::SecurityGroup",
+   "Properties": {
+    "GroupDescription": "PostgreSQL: only from API and door",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "255.255.255.255/32",
+      "Description": "Disallow all traffic",
+      "FromPort": 252,
+      "IpProtocol": "icmp",
+      "ToPort": 86
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DbSg/Resource"
+   }
+  },
+  "DbSgfromClaimSenseApiSg9C0D9FF45432BDFB765C": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "app to PostgreSQL",
+    "FromPort": 5432,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "DbSg495F8305",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "ApiSg8419ACD7",
+      "GroupId"
+     ]
+    },
+    "ToPort": 5432
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DbSg/from ClaimSenseApiSg9C0D9FF4:5432"
+   }
+  },
+  "DbSgfromClaimSenseDoorSg637B4F8554320F035D2C": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "app to PostgreSQL",
+    "FromPort": 5432,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "DbSg495F8305",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "DoorSgF374F686",
+      "GroupId"
+     ]
+    },
+    "ToPort": 5432
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DbSg/from ClaimSenseDoorSg637B4F85:5432"
+   }
+  },
+  "OpenAiKey91934E0E": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "Description": "OpenAI API key. Set the value after deploy (see docs/10-aws-onboarding.md).",
+    "Name": "claimsense/openai-api-key",
+    "SecretString": "REPLACE_ME",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/OpenAiKey/Resource"
+   }
+  },
+  "OboSecret72F5E594": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "GenerateSecretString": {
+     "ExcludePunctuation": true,
+     "PasswordLength": 64
+    },
+    "Name": "claimsense/obo-signing-secret",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/OboSecret/Resource"
+   }
+  },
+  "OriginSecret5DDC59F1": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "GenerateSecretString": {
+     "ExcludePunctuation": true,
+     "PasswordLength": 48
+    },
+    "Name": "claimsense/cloudfront-origin-secret",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/OriginSecret/Resource"
+   }
+  },
+  "DbSubnetGroup6F6C177A": {
+   "Type": "AWS::RDS::DBSubnetGroup",
+   "Properties": {
+    "DBSubnetGroupDescription": "Subnet group for Db database",
+    "SubnetIds": [
+     {
+      "Ref": "VpcdataSubnet1SubnetE2B009FB"
+     },
+     {
+      "Ref": "VpcdataSubnet2SubnetAD08DFFF"
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Db/SubnetGroup/Default"
+   }
+  },
+  "ClaimSenseDbSecret003482B73fdaad7efa858a3daf9490cf0a702aeb": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "Description": {
+     "Fn::Join": [
+      "",
+      [
+       "Generated by the CDK for stack: ",
+       {
+        "Ref": "AWS::StackName"
+       }
+      ]
+     ]
+    },
+    "GenerateSecretString": {
+     "ExcludeCharacters": " %+~`#$&*()|[]{}:;<>?!'/@\"\\",
+     "GenerateStringKey": "password",
+     "PasswordLength": 30,
+     "SecretStringTemplate": "{\"username\":\"claimsense\"}"
+    },
+    "Name": "claimsense/db",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Db/Secret/Resource"
+   }
+  },
+  "DbSecretAttachment7AED447C": {
+   "Type": "AWS::SecretsManager::SecretTargetAttachment",
+   "Properties": {
+    "SecretId": {
+     "Ref": "ClaimSenseDbSecret003482B73fdaad7efa858a3daf9490cf0a702aeb"
+    },
+    "TargetId": {
+     "Ref": "Db5D02A0A9"
+    },
+    "TargetType": "AWS::RDS::DBInstance"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Db/Secret/Attachment/Resource"
+   }
+  },
+  "Db5D02A0A9": {
+   "Type": "AWS::RDS::DBInstance",
+   "Properties": {
+    "AllocatedStorage": "20",
+    "BackupRetentionPeriod": 1,
+    "CopyTagsToSnapshot": true,
+    "DBInstanceClass": "db.t4g.micro",
+    "DBName": "claimsense",
+    "DBSubnetGroupName": {
+     "Ref": "DbSubnetGroup6F6C177A"
+    },
+    "DeletionProtection": false,
+    "Engine": "postgres",
+    "EngineVersion": "16",
+    "MasterUserPassword": {
+     "Fn::Join": [
+      "",
+      [
+       "{{resolve:secretsmanager:",
+       {
+        "Ref": "ClaimSenseDbSecret003482B73fdaad7efa858a3daf9490cf0a702aeb"
+       },
+       ":SecretString:password::}}"
+      ]
+     ]
+    },
+    "MasterUsername": "claimsense",
+    "MultiAZ": false,
+    "PubliclyAccessible": false,
+    "StorageEncrypted": true,
+    "StorageType": "gp2",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "VPCSecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "DbSg495F8305",
+       "GroupId"
+      ]
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Snapshot",
+   "DeletionPolicy": "Snapshot",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Db/Resource"
+   }
+  },
+  "Users0A0EEA89": {
+   "Type": "AWS::Cognito::UserPool",
+   "Properties": {
+    "AccountRecoverySetting": {
+     "RecoveryMechanisms": [
+      {
+       "Name": "admin_only",
+       "Priority": 1
+      }
+     ]
+    },
+    "AdminCreateUserConfig": {
+     "AllowAdminCreateUserOnly": true
+    },
+    "EmailVerificationMessage": "The verification code to your new account is {####}",
+    "EmailVerificationSubject": "Verify your new account",
+    "EnabledMfas": [
+     "SOFTWARE_TOKEN_MFA"
+    ],
+    "MfaConfiguration": "OPTIONAL",
+    "Policies": {
+     "PasswordPolicy": {
+      "MinimumLength": 12,
+      "RequireSymbols": true
+     }
+    },
+    "SmsVerificationMessage": "The verification code to your new account is {####}",
+    "UserPoolName": "claimsense-users",
+    "UserPoolTags": {
+     "data": "synthetic-only",
+     "project": "claimsense"
+    },
+    "VerificationMessageTemplate": {
+     "DefaultEmailOption": "CONFIRM_WITH_CODE",
+     "EmailMessage": "The verification code to your new account is {####}",
+     "EmailSubject": "Verify your new account",
+     "SmsMessage": "The verification code to your new account is {####}"
+    }
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Users/Resource"
+   }
+  },
+  "UsersApiClientD8D32A2C": {
+   "Type": "AWS::Cognito::UserPoolClient",
+   "Properties": {
+    "AccessTokenValidity": 60,
+    "AllowedOAuthFlows": [
+     "implicit",
+     "code"
+    ],
+    "AllowedOAuthFlowsUserPoolClient": true,
+    "AllowedOAuthScopes": [
+     "profile",
+     "phone",
+     "email",
+     "openid",
+     "aws.cognito.signin.user.admin"
+    ],
+    "CallbackURLs": [
+     "https://example.com"
+    ],
+    "ClientName": "claimsense-api",
+    "ExplicitAuthFlows": [
+     "ALLOW_USER_PASSWORD_AUTH",
+     "ALLOW_USER_SRP_AUTH",
+     "ALLOW_REFRESH_TOKEN_AUTH"
+    ],
+    "GenerateSecret": false,
+    "IdTokenValidity": 60,
+    "PreventUserExistenceErrors": "ENABLED",
+    "SupportedIdentityProviders": [
+     "COGNITO"
+    ],
+    "TokenValidityUnits": {
+     "AccessToken": "minutes",
+     "IdToken": "minutes"
+    },
+    "UserPoolId": {
+     "Ref": "Users0A0EEA89"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Users/ApiClient/Resource"
+   }
+  },
+  "GroupADJUSTER": {
+   "Type": "AWS::Cognito::UserPoolGroup",
+   "Properties": {
+    "GroupName": "ADJUSTER",
+    "UserPoolId": {
+     "Ref": "Users0A0EEA89"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/GroupADJUSTER"
+   }
+  },
+  "GroupSUPERVISOR": {
+   "Type": "AWS::Cognito::UserPoolGroup",
+   "Properties": {
+    "GroupName": "SUPERVISOR",
+    "UserPoolId": {
+     "Ref": "Users0A0EEA89"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/GroupSUPERVISOR"
+   }
+  },
+  "Repo02AC86CF": {
+   "Type": "AWS::ECR::Repository",
+   "Properties": {
+    "EmptyOnDelete": false,
+    "ImageScanningConfiguration": {
+     "ScanOnPush": true
+    },
+    "LifecyclePolicy": {
+     "LifecyclePolicyText": "{\"rules\":[{\"rulePriority\":1,\"selection\":{\"tagStatus\":\"any\",\"countType\":\"imageCountMoreThan\",\"countNumber\":30},\"action\":{\"type\":\"expire\"}}]}"
+    },
+    "RepositoryName": "claimsense",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Repo/Resource"
+   }
+  },
+  "ClusterEB0386A7": {
+   "Type": "AWS::ECS::Cluster",
+   "Properties": {
+    "ClusterName": "claimsense",
+    "ClusterSettings": [
+     {
+      "Name": "containerInsights",
+      "Value": "enabled"
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Cluster/Resource"
+   }
+  },
+  "Ns33A06F6E": {
+   "Type": "AWS::ServiceDiscovery::PrivateDnsNamespace",
+   "Properties": {
+    "Name": "claimsense.local",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "Vpc": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Ns/Resource"
+   }
+  },
+  "DoorTaskTaskRole5E187D93": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ecs-tasks.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorTask/TaskRole/Resource"
+   }
+  },
+  "DoorTask6F0D4E02": {
+   "Type": "AWS::ECS::TaskDefinition",
+   "Properties": {
+    "ContainerDefinitions": [
+     {
+      "Command": [
+       "uvicorn",
+       "claimsense.door.app:app",
+       "--factory",
+       "--host",
+       "0.0.0.0",
+       "--port",
+       "8001"
+      ],
+      "Environment": [
+       {
+        "Name": "CLAIMSENSE_AUTH_MODE",
+        "Value": "cognito"
+       }
+      ],
+      "Essential": true,
+      "HealthCheck": {
+       "Command": [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"
+       ],
+       "Interval": 15,
+       "Retries": 3,
+       "StartPeriod": 30,
+       "Timeout": 5
+      },
+      "Image": {
+       "Fn::Join": [
+        "",
+        [
+         {
+          "Fn::Select": [
+           4,
+           {
+            "Fn::Split": [
+             ":",
+             {
+              "Fn::GetAtt": [
+               "Repo02AC86CF",
+               "Arn"
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         ".dkr.ecr.",
+         {
+          "Fn::Select": [
+           3,
+           {
+            "Fn::Split": [
+             ":",
+             {
+              "Fn::GetAtt": [
+               "Repo02AC86CF",
+               "Arn"
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         ".",
+         {
+          "Ref": "AWS::URLSuffix"
+         },
+         "/",
+         {
+          "Ref": "Repo02AC86CF"
+         },
+         ":",
+         {
+          "Ref": "ImageTag"
+         }
+        ]
+       ]
+      },
+      "LogConfiguration": {
+       "LogDriver": "awslogs",
+       "Options": {
+        "awslogs-group": {
+         "Ref": "DoorLogs30CC4E73"
+        },
+        "awslogs-stream-prefix": "door",
+        "awslogs-region": {
+         "Ref": "AWS::Region"
+        }
+       }
+      },
+      "Name": "Door",
+      "PortMappings": [
+       {
+        "ContainerPort": 8001,
+        "Name": "door",
+        "Protocol": "tcp"
+       }
+      ],
+      "Secrets": [
+       {
+        "Name": "DB_HOST",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":host::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "DB_PORT",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":port::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "DB_USERNAME",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":username::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "DB_PASSWORD",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":password::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "DB_NAME",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":dbname::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "CLAIMSENSE_OBO_SECRET",
+        "ValueFrom": {
+         "Ref": "OboSecret72F5E594"
+        }
+       }
+      ]
+     }
+    ],
+    "Cpu": "512",
+    "ExecutionRoleArn": {
+     "Fn::GetAtt": [
+      "DoorTaskExecutionRoleFFDAF902",
+      "Arn"
+     ]
+    },
+    "Family": "ClaimSenseDoorTaskB89222A4",
+    "Memory": "1024",
+    "NetworkMode": "awsvpc",
+    "RequiresCompatibilities": [
+     "FARGATE"
+    ],
+    "RuntimePlatform": {
+     "CpuArchitecture": "X86_64",
+     "OperatingSystemFamily": "LINUX"
+    },
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "TaskRoleArn": {
+     "Fn::GetAtt": [
+      "DoorTaskTaskRole5E187D93",
+      "Arn"
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorTask/Resource"
+   }
+  },
+  "DoorTaskExecutionRoleFFDAF902": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ecs-tasks.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorTask/ExecutionRole/Resource"
+   }
+  },
+  "DoorTaskExecutionRoleDefaultPolicyA8E3C9D8": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:BatchGetImage"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "Repo02AC86CF",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "ecr:GetAuthorizationToken",
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "DoorLogs30CC4E73",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "DbSecretAttachment7AED447C"
+       }
+      },
+      {
+       "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "OboSecret72F5E594"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "DoorTaskExecutionRoleDefaultPolicyA8E3C9D8",
+    "Roles": [
+     {
+      "Ref": "DoorTaskExecutionRoleFFDAF902"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorTask/ExecutionRole/DefaultPolicy/Resource"
+   }
+  },
+  "DoorLogs30CC4E73": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "LogGroupName": "/claimsense/door",
+    "RetentionInDays": 30,
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorLogs/Resource"
+   }
+  },
+  "DoorServiceD2442B91": {
+   "Type": "AWS::ECS::Service",
+   "Properties": {
+    "Cluster": {
+     "Ref": "ClusterEB0386A7"
+    },
+    "DeploymentConfiguration": {
+     "Alarms": {
+      "AlarmNames": [],
+      "Enable": false,
+      "Rollback": false
+     },
+     "DeploymentCircuitBreaker": {
+      "Enable": true,
+      "Rollback": true
+     },
+     "MaximumPercent": 200,
+     "MinimumHealthyPercent": 100
+    },
+    "DeploymentController": {
+     "Type": "ECS"
+    },
+    "DesiredCount": {
+     "Ref": "DesiredCount"
+    },
+    "EnableECSManagedTags": false,
+    "LaunchType": "FARGATE",
+    "NetworkConfiguration": {
+     "AwsvpcConfiguration": {
+      "AssignPublicIp": "ENABLED",
+      "SecurityGroups": [
+       {
+        "Fn::GetAtt": [
+         "DoorSgF374F686",
+         "GroupId"
+        ]
+       }
+      ],
+      "Subnets": [
+       {
+        "Ref": "VpcpublicSubnet1Subnet2BB74ED7"
+       },
+       {
+        "Ref": "VpcpublicSubnet2SubnetE34B022A"
+       }
+      ]
+     }
+    },
+    "ServiceName": "claimsense-door",
+    "ServiceRegistries": [
+     {
+      "RegistryArn": {
+       "Fn::GetAtt": [
+        "DoorServiceCloudmapService5D8ABF0B",
+        "Arn"
+       ]
+      }
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "TaskDefinition": {
+     "Ref": "DoorTask6F0D4E02"
+    }
+   },
+   "DependsOn": [
+    "DoorTaskTaskRole5E187D93"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorService/Service"
+   }
+  },
+  "DoorServiceCloudmapService5D8ABF0B": {
+   "Type": "AWS::ServiceDiscovery::Service",
+   "Properties": {
+    "DnsConfig": {
+     "DnsRecords": [
+      {
+       "TTL": 60,
+       "Type": "A"
+      }
+     ],
+     "NamespaceId": {
+      "Fn::GetAtt": [
+       "Ns33A06F6E",
+       "Id"
+      ]
+     },
+     "RoutingPolicy": "MULTIVALUE"
+    },
+    "HealthCheckCustomConfig": {
+     "FailureThreshold": 1
+    },
+    "Name": "door",
+    "NamespaceId": {
+     "Fn::GetAtt": [
+      "Ns33A06F6E",
+      "Id"
+     ]
+    },
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "DependsOn": [
+    "DoorTaskTaskRole5E187D93"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/DoorService/CloudmapService/Resource"
+   }
+  },
+  "ApiTaskTaskRoleD15A20E9": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ecs-tasks.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiTask/TaskRole/Resource"
+   }
+  },
+  "ApiTask011D0955": {
+   "Type": "AWS::ECS::TaskDefinition",
+   "Properties": {
+    "ContainerDefinitions": [
+     {
+      "Command": [
+       "uvicorn",
+       "claimsense.api.app:app",
+       "--factory",
+       "--host",
+       "0.0.0.0",
+       "--port",
+       "8000"
+      ],
+      "Environment": [
+       {
+        "Name": "CLAIMSENSE_AUTH_MODE",
+        "Value": "cognito"
+       },
+       {
+        "Name": "COGNITO_ISSUER",
+        "Value": {
+         "Fn::Join": [
+          "",
+          [
+           "https://cognito-idp.",
+           {
+            "Ref": "AWS::Region"
+           },
+           ".amazonaws.com/",
+           {
+            "Ref": "Users0A0EEA89"
+           }
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "COGNITO_CLIENT_ID",
+        "Value": {
+         "Ref": "UsersApiClientD8D32A2C"
+        }
+       },
+       {
+        "Name": "CLAIMSENSE_MODEL",
+        "Value": {
+         "Ref": "Model"
+        }
+       },
+       {
+        "Name": "CLAIMSENSE_DOOR_URL",
+        "Value": "http://door.claimsense.local:8001"
+       }
+      ],
+      "Essential": true,
+      "HealthCheck": {
+       "Command": [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+       ],
+       "Interval": 15,
+       "Retries": 3,
+       "StartPeriod": 30,
+       "Timeout": 5
+      },
+      "Image": {
+       "Fn::Join": [
+        "",
+        [
+         {
+          "Fn::Select": [
+           4,
+           {
+            "Fn::Split": [
+             ":",
+             {
+              "Fn::GetAtt": [
+               "Repo02AC86CF",
+               "Arn"
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         ".dkr.ecr.",
+         {
+          "Fn::Select": [
+           3,
+           {
+            "Fn::Split": [
+             ":",
+             {
+              "Fn::GetAtt": [
+               "Repo02AC86CF",
+               "Arn"
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         ".",
+         {
+          "Ref": "AWS::URLSuffix"
+         },
+         "/",
+         {
+          "Ref": "Repo02AC86CF"
+         },
+         ":",
+         {
+          "Ref": "ImageTag"
+         }
+        ]
+       ]
+      },
+      "LogConfiguration": {
+       "LogDriver": "awslogs",
+       "Options": {
+        "awslogs-group": {
+         "Ref": "ApiLogs3D05D88B"
+        },
+        "awslogs-stream-prefix": "api",
+        "awslogs-region": {
+         "Ref": "AWS::Region"
+        }
+       }
+      },
+      "Name": "Api",
+      "PortMappings": [
+       {
+        "ContainerPort": 8000,
+        "Name": "api",
+        "Protocol": "tcp"
+       }
+      ],
+      "Secrets": [
+       {
+        "Name": "DB_HOST",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":host::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "DB_PORT",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":port::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "DB_USERNAME",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":username::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "DB_PASSWORD",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":password::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "DB_NAME",
+        "ValueFrom": {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Ref": "DbSecretAttachment7AED447C"
+           },
+           ":dbname::"
+          ]
+         ]
+        }
+       },
+       {
+        "Name": "CLAIMSENSE_OBO_SECRET",
+        "ValueFrom": {
+         "Ref": "OboSecret72F5E594"
+        }
+       },
+       {
+        "Name": "OPENAI_API_KEY",
+        "ValueFrom": {
+         "Ref": "OpenAiKey91934E0E"
+        }
+       }
+      ]
+     }
+    ],
+    "Cpu": "512",
+    "ExecutionRoleArn": {
+     "Fn::GetAtt": [
+      "ApiTaskExecutionRoleC2344606",
+      "Arn"
+     ]
+    },
+    "Family": "ClaimSenseApiTask4102B823",
+    "Memory": "1024",
+    "NetworkMode": "awsvpc",
+    "RequiresCompatibilities": [
+     "FARGATE"
+    ],
+    "RuntimePlatform": {
+     "CpuArchitecture": "X86_64",
+     "OperatingSystemFamily": "LINUX"
+    },
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "TaskRoleArn": {
+     "Fn::GetAtt": [
+      "ApiTaskTaskRoleD15A20E9",
+      "Arn"
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiTask/Resource"
+   }
+  },
+  "ApiTaskExecutionRoleC2344606": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ecs-tasks.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiTask/ExecutionRole/Resource"
+   }
+  },
+  "ApiTaskExecutionRoleDefaultPolicyB5439AFC": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:BatchGetImage"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "Repo02AC86CF",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "ecr:GetAuthorizationToken",
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "ApiLogs3D05D88B",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "DbSecretAttachment7AED447C"
+       }
+      },
+      {
+       "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "OboSecret72F5E594"
+       }
+      },
+      {
+       "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "OpenAiKey91934E0E"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "ApiTaskExecutionRoleDefaultPolicyB5439AFC",
+    "Roles": [
+     {
+      "Ref": "ApiTaskExecutionRoleC2344606"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiTask/ExecutionRole/DefaultPolicy/Resource"
+   }
+  },
+  "ApiLogs3D05D88B": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "LogGroupName": "/claimsense/api",
+    "RetentionInDays": 30,
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiLogs/Resource"
+   }
+  },
+  "ApiServiceC9037CF0": {
+   "Type": "AWS::ECS::Service",
+   "Properties": {
+    "Cluster": {
+     "Ref": "ClusterEB0386A7"
+    },
+    "DeploymentConfiguration": {
+     "Alarms": {
+      "AlarmNames": [],
+      "Enable": false,
+      "Rollback": false
+     },
+     "DeploymentCircuitBreaker": {
+      "Enable": true,
+      "Rollback": true
+     },
+     "MaximumPercent": 200,
+     "MinimumHealthyPercent": 100
+    },
+    "DeploymentController": {
+     "Type": "ECS"
+    },
+    "DesiredCount": {
+     "Ref": "DesiredCount"
+    },
+    "EnableECSManagedTags": false,
+    "HealthCheckGracePeriodSeconds": 60,
+    "LaunchType": "FARGATE",
+    "LoadBalancers": [
+     {
+      "ContainerName": "Api",
+      "ContainerPort": 8000,
+      "TargetGroupArn": {
+       "Ref": "ApiTargets1DEA05B3"
+      }
+     }
+    ],
+    "NetworkConfiguration": {
+     "AwsvpcConfiguration": {
+      "AssignPublicIp": "ENABLED",
+      "SecurityGroups": [
+       {
+        "Fn::GetAtt": [
+         "ApiSg8419ACD7",
+         "GroupId"
+        ]
+       }
+      ],
+      "Subnets": [
+       {
+        "Ref": "VpcpublicSubnet1Subnet2BB74ED7"
+       },
+       {
+        "Ref": "VpcpublicSubnet2SubnetE34B022A"
+       }
+      ]
+     }
+    },
+    "ServiceName": "claimsense-api",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "TaskDefinition": {
+     "Ref": "ApiTask011D0955"
+    }
+   },
+   "DependsOn": [
+    "AlbHttpFromCloudFrontRule96A65FAB",
+    "ApiTaskTaskRoleD15A20E9",
+    "DoorServiceCloudmapService5D8ABF0B",
+    "DoorServiceD2442B91"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiService/Service"
+   }
+  },
+  "Alb16C2F182": {
+   "Type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+   "Properties": {
+    "LoadBalancerAttributes": [
+     {
+      "Key": "deletion_protection.enabled",
+      "Value": "false"
+     },
+     {
+      "Key": "idle_timeout.timeout_seconds",
+      "Value": "300"
+     }
+    ],
+    "Scheme": "internet-facing",
+    "SecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "AlbSg1155C1BE",
+       "GroupId"
+      ]
+     }
+    ],
+    "Subnets": [
+     {
+      "Ref": "VpcpublicSubnet1Subnet2BB74ED7"
+     },
+     {
+      "Ref": "VpcpublicSubnet2SubnetE34B022A"
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "Type": "application"
+   },
+   "DependsOn": [
+    "VpcpublicSubnet1DefaultRouteB88F9E93",
+    "VpcpublicSubnet1RouteTableAssociation4E83B6E4",
+    "VpcpublicSubnet2DefaultRoute732F0BEB",
+    "VpcpublicSubnet2RouteTableAssociationCCE257FF"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Alb/Resource"
+   }
+  },
+  "AlbHttp7966E42E": {
+   "Type": "AWS::ElasticLoadBalancingV2::Listener",
+   "Properties": {
+    "DefaultActions": [
+     {
+      "FixedResponseConfig": {
+       "ContentType": "application/json",
+       "MessageBody": "{\"error_code\":\"FORBIDDEN\",\"message\":\"Use the CloudFront URL\"}",
+       "StatusCode": "403"
+      },
+      "Type": "fixed-response"
+     }
+    ],
+    "LoadBalancerArn": {
+     "Ref": "Alb16C2F182"
+    },
+    "Port": 80,
+    "Protocol": "HTTP",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Alb/Http/Resource"
+   }
+  },
+  "AlbHttpFromCloudFrontRule96A65FAB": {
+   "Type": "AWS::ElasticLoadBalancingV2::ListenerRule",
+   "Properties": {
+    "Actions": [
+     {
+      "TargetGroupArn": {
+       "Ref": "ApiTargets1DEA05B3"
+      },
+      "Type": "forward"
+     }
+    ],
+    "Conditions": [
+     {
+      "Field": "http-header",
+      "HttpHeaderConfig": {
+       "HttpHeaderName": "X-Origin-Verify",
+       "Values": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           "{{resolve:secretsmanager:",
+           {
+            "Ref": "OriginSecret5DDC59F1"
+           },
+           ":SecretString:::}}"
+          ]
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "ListenerArn": {
+     "Ref": "AlbHttp7966E42E"
+    },
+    "Priority": 10,
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Alb/Http/FromCloudFrontRule/Resource"
+   }
+  },
+  "ApiTargets1DEA05B3": {
+   "Type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+   "Properties": {
+    "HealthCheckPath": "/health",
+    "Matcher": {
+     "HttpCode": "200"
+    },
+    "Port": 8000,
+    "Protocol": "HTTP",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "TargetGroupAttributes": [
+     {
+      "Key": "deregistration_delay.timeout_seconds",
+      "Value": "30"
+     },
+     {
+      "Key": "stickiness.enabled",
+      "Value": "false"
+     }
+    ],
+    "TargetType": "ip",
+    "VpcId": {
+     "Ref": "Vpc8378EB38"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ApiTargets/Resource"
+   }
+  },
+  "Cdn9963B1AD": {
+   "Type": "AWS::CloudFront::Distribution",
+   "Properties": {
+    "DistributionConfig": {
+     "Comment": "ClaimSense AI",
+     "DefaultCacheBehavior": {
+      "AllowedMethods": [
+       "GET",
+       "HEAD",
+       "OPTIONS",
+       "PUT",
+       "PATCH",
+       "POST",
+       "DELETE"
+      ],
+      "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+      "Compress": true,
+      "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac",
+      "TargetOriginId": "ClaimSenseCdnOrigin19C073888",
+      "ViewerProtocolPolicy": "redirect-to-https"
+     },
+     "Enabled": true,
+     "HttpVersion": "http2",
+     "IPV6Enabled": true,
+     "Origins": [
+      {
+       "CustomOriginConfig": {
+        "OriginKeepaliveTimeout": 60,
+        "OriginProtocolPolicy": "http-only",
+        "OriginReadTimeout": 180,
+        "OriginSSLProtocols": [
+         "TLSv1.2"
+        ]
+       },
+       "DomainName": {
+        "Fn::GetAtt": [
+         "Alb16C2F182",
+         "DNSName"
+        ]
+       },
+       "Id": "ClaimSenseCdnOrigin19C073888",
+       "OriginCustomHeaders": [
+        {
+         "HeaderName": "X-Origin-Verify",
+         "HeaderValue": {
+          "Fn::Join": [
+           "",
+           [
+            "{{resolve:secretsmanager:",
+            {
+             "Ref": "OriginSecret5DDC59F1"
+            },
+            ":SecretString:::}}"
+           ]
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Cdn/Resource"
+   }
+  },
+  "Alarms04B5A0BF": {
+   "Type": "AWS::SNS::Topic",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "TopicName": "claimsense-alarms"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Alarms/Resource"
+   }
+  },
+  "AlarmEmailSub": {
+   "Type": "AWS::SNS::Subscription",
+   "Properties": {
+    "Endpoint": {
+     "Ref": "AlarmEmail"
+    },
+    "Protocol": "email",
+    "TopicArn": {
+     "Ref": "Alarms04B5A0BF"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/AlarmEmailSub"
+   },
+   "Condition": "HasAlarmEmail"
+  },
+  "P95LatencyDFFF1EC7": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alarms04B5A0BF"
+     }
+    ],
+    "AlarmDescription": "p95 end-to-end latency above the 120 s success criterion",
+    "AlarmName": "claimsense-p95-latency-over-120s",
+    "ComparisonOperator": "GreaterThanThreshold",
+    "Dimensions": [
+     {
+      "Name": "LoadBalancer",
+      "Value": {
+       "Fn::GetAtt": [
+        "Alb16C2F182",
+        "LoadBalancerFullName"
+       ]
+      }
+     }
+    ],
+    "EvaluationPeriods": 1,
+    "ExtendedStatistic": "p95",
+    "MetricName": "TargetResponseTime",
+    "Namespace": "AWS/ApplicationELB",
+    "Period": 300,
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "Threshold": 120,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/P95Latency/Resource"
+   }
+  },
+  "ErrorRateFEDEF997": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alarms04B5A0BF"
+     }
+    ],
+    "AlarmDescription": "More than 2% of API responses are 5xx",
+    "AlarmName": "claimsense-5xx-error-rate-over-2pct",
+    "ComparisonOperator": "GreaterThanThreshold",
+    "EvaluationPeriods": 1,
+    "Metrics": [
+     {
+      "Expression": "100 * IF(calls > 0, err / calls, 0)",
+      "Id": "expr_1",
+      "Label": "5xx error rate (%)",
+      "ReturnData": true
+     },
+     {
+      "Id": "calls",
+      "MetricStat": {
+       "Metric": {
+        "Dimensions": [
+         {
+          "Name": "LoadBalancer",
+          "Value": {
+           "Fn::GetAtt": [
+            "Alb16C2F182",
+            "LoadBalancerFullName"
+           ]
+          }
+         }
+        ],
+        "MetricName": "RequestCount",
+        "Namespace": "AWS/ApplicationELB"
+       },
+       "Period": 300,
+       "Stat": "Sum"
+      },
+      "ReturnData": false
+     },
+     {
+      "Id": "err",
+      "MetricStat": {
+       "Metric": {
+        "Dimensions": [
+         {
+          "Name": "LoadBalancer",
+          "Value": {
+           "Fn::GetAtt": [
+            "Alb16C2F182",
+            "LoadBalancerFullName"
+           ]
+          }
+         }
+        ],
+        "MetricName": "HTTPCode_Target_5XX_Count",
+        "Namespace": "AWS/ApplicationELB"
+       },
+       "Period": 300,
+       "Stat": "Sum"
+      },
+      "ReturnData": false
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "Threshold": 2,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/ErrorRate/Resource"
+   }
+  },
+  "Dashboard9E4231ED": {
+   "Type": "AWS::CloudWatch::Dashboard",
+   "Properties": {
+    "DashboardBody": {
+     "Fn::Join": [
+      "",
+      [
+       "{\"widgets\":[{\"type\":\"metric\",\"width\":8,\"height\":6,\"x\":0,\"y\":0,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Call volume (requests / 5 min)\",\"region\":\"",
+       {
+        "Ref": "AWS::Region"
+       },
+       "\",\"metrics\":[[\"AWS/ApplicationELB\",\"RequestCount\",\"LoadBalancer\",\"",
+       {
+        "Fn::GetAtt": [
+         "Alb16C2F182",
+         "LoadBalancerFullName"
+        ]
+       },
+       "\",{\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":8,\"height\":6,\"x\":8,\"y\":0,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Error rate (5xx %)\",\"region\":\"",
+       {
+        "Ref": "AWS::Region"
+       },
+       "\",\"metrics\":[[{\"label\":\"5xx error rate (%)\",\"expression\":\"100 * IF(calls > 0, err / calls, 0)\"}],[\"AWS/ApplicationELB\",\"RequestCount\",\"LoadBalancer\",\"",
+       {
+        "Fn::GetAtt": [
+         "Alb16C2F182",
+         "LoadBalancerFullName"
+        ]
+       },
+       "\",{\"id\":\"calls\",\"visible\":false,\"stat\":\"Sum\"}],[\"AWS/ApplicationELB\",\"HTTPCode_Target_5XX_Count\",\"LoadBalancer\",\"",
+       {
+        "Fn::GetAtt": [
+         "Alb16C2F182",
+         "LoadBalancerFullName"
+        ]
+       },
+       "\",{\"id\":\"err\",\"visible\":false,\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":8,\"height\":6,\"x\":16,\"y\":0,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Latency p95 (s)\",\"region\":\"",
+       {
+        "Ref": "AWS::Region"
+       },
+       "\",\"metrics\":[[\"AWS/ApplicationELB\",\"TargetResponseTime\",\"LoadBalancer\",\"",
+       {
+        "Fn::GetAtt": [
+         "Alb16C2F182",
+         "LoadBalancerFullName"
+        ]
+       },
+       "\",{\"stat\":\"p95\"}]],\"yAxis\":{}}},{\"type\":\"alarm\",\"width\":24,\"height\":3,\"x\":0,\"y\":6,\"properties\":{\"title\":\"Alarms\",\"alarms\":[\"",
+       {
+        "Fn::GetAtt": [
+         "P95LatencyDFFF1EC7",
+         "Arn"
+        ]
+       },
+       "\",\"",
+       {
+        "Fn::GetAtt": [
+         "ErrorRateFEDEF997",
+         "Arn"
+        ]
+       },
+       "\"]}}]}"
+      ]
+     ]
+    },
+    "DashboardName": "ClaimSense",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/Dashboard/Resource"
+   }
+  },
+  "GitHubOidcProvider": {
+   "Type": "AWS::IAM::OIDCProvider",
+   "Properties": {
+    "ClientIdList": [
+     "sts.amazonaws.com"
+    ],
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ],
+    "ThumbprintList": [
+     "6938fd4d98bab03faadb97b34396831e3780aea1",
+     "1c58a3a8518e8759bf075b76b750d4f2df264fcd"
+    ],
+    "Url": "https://token.actions.githubusercontent.com"
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/GitHubOidcProvider"
+   },
+   "Condition": "MakeGitHubOidc"
+  },
+  "CiRole5A6E8228": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRoleWithWebIdentity",
+       "Condition": {
+        "StringEquals": {
+         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+         "token.actions.githubusercontent.com:sub": {
+          "Fn::Join": [
+           "",
+           [
+            "repo:",
+            {
+             "Ref": "GitHubRepo"
+            },
+            ":ref:refs/heads/main"
+           ]
+          ]
+         }
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Federated": {
+         "Fn::Join": [
+          "",
+          [
+           "arn:aws:iam::",
+           {
+            "Ref": "AWS::AccountId"
+           },
+           ":oidc-provider/token.actions.githubusercontent.com"
+          ]
+         ]
+        }
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "MaxSessionDuration": 3600,
+    "RoleName": "claimsense-github-ci",
+    "Tags": [
+     {
+      "Key": "data",
+      "Value": "synthetic-only"
+     },
+     {
+      "Key": "project",
+      "Value": "claimsense"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/CiRole/Resource"
+   }
+  },
+  "CiRoleDefaultPolicy75A45C3F": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:BatchGetImage",
+        "ecr:CompleteLayerUpload",
+        "ecr:UploadLayerPart",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "Repo02AC86CF",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "ecr:GetAuthorizationToken",
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "ecs:UpdateService",
+        "ecs:DescribeServices"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Ref": "ApiServiceC9037CF0"
+        },
+        {
+         "Ref": "DoorServiceD2442B91"
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "CiRoleDefaultPolicy75A45C3F",
+    "Roles": [
+     {
+      "Ref": "CiRole5A6E8228"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/CiRole/DefaultPolicy/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/31TXW/bMAz8LX1XtS0btr2mNlYEKFYj6fo60DLjcJUlQ6QTBIL/++Bvt+j2pLvjiaRMeqM3377rjzdw4VtTvNxaynU8CJgXlRxdBgEqFAwKLvw7otno+FybLvScJSprckvm0OQOpdMWtPeN4BPkFhd90bbM3hAIeTebVRboDIJLjp0TDA7lHgQvcB2LjmwrAuZUoRN1QNMEkut98E3dl/uvsHNlQOZWMZqAwhU4KDHoeOj56O/QcDxBKFFW9WbD20irQsE6piCQA+POsYAzqIYnzd2kd2thci/V07vpZquMLx2J1/EXY8i8t51hxhNILI2N/Vvpq7UKTdBxj7VnEh/6j7qwLsw6JrbhbubJ0U3wB4QSuunxS4pHcjTN7q3inQA5DCttvHvAcCYz7MMAuxH0oCA2/ozhquO4Banjn1Ah1zDceE9+LyFBpePeD2vXn5m3ZPp3LuhxlyZZ8GcqMLTK+pJ1fPDlPKEJtwotsJCxHoocLDhDrjxvdNzWtSXTb/CDh+Kujw2f7BVf+4gF3eiZ8DvxfTN0/4qvfMPWzb2uaKuM9U1xDN6JjimxBMqbaVJr3ip2rOOTr6n/mWdwaHI2gerB1Ke7gJiTjlsLoeosA0iBT7mHUPSpJ9K2ao/smzCMJfGumDflsZG6kVZlVzl59+Gz/vRFf735w0S3oXFCFer9cP4FHTznrJQEAAA="
+   },
+   "Metadata": {
+    "aws:cdk:path": "ClaimSense/CDKMetadata/Default"
+   },
+   "Condition": "CDKMetadataAvailable"
+  }
+ },
+ "Conditions": {
+  "HasAlarmEmail": {
+   "Fn::Not": [
+    {
+     "Fn::Equals": [
+      {
+       "Ref": "AlarmEmail"
+      },
+      ""
+     ]
+    }
+   ]
+  },
+  "MakeGitHubOidc": {
+   "Fn::Equals": [
+    {
+     "Ref": "CreateGitHubOidcProvider"
+    },
+    "yes"
+   ]
+  },
+  "CDKMetadataAvailable": {
+   "Fn::Or": [
+    {
+     "Fn::Or": [
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "af-south-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-east-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-northeast-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-northeast-2"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-northeast-3"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-south-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-south-2"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-southeast-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-southeast-2"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-southeast-3"
+       ]
+      }
+     ]
+    },
+    {
+     "Fn::Or": [
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ap-southeast-4"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ca-central-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "ca-west-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "cn-north-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "cn-northwest-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "eu-central-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "eu-central-2"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "eu-north-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "eu-south-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "eu-south-2"
+       ]
+      }
+     ]
+    },
+    {
+     "Fn::Or": [
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "eu-west-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "eu-west-2"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "eu-west-3"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "il-central-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "me-central-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "me-south-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "sa-east-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "us-east-1"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "us-east-2"
+       ]
+      },
+      {
+       "Fn::Equals": [
+        {
+         "Ref": "AWS::Region"
+        },
+        "us-west-1"
+       ]
+      }
+     ]
+    },
+    {
+     "Fn::Equals": [
+      {
+       "Ref": "AWS::Region"
+      },
+      "us-west-2"
+     ]
+    }
+   ]
+  }
+ },
+ "Outputs": {
+  "AppUrl": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      "https://",
+      {
+       "Fn::GetAtt": [
+        "Cdn9963B1AD",
+        "DomainName"
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "EcrRepositoryUri": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      {
+       "Fn::Select": [
+        4,
+        {
+         "Fn::Split": [
+          ":",
+          {
+           "Fn::GetAtt": [
+            "Repo02AC86CF",
+            "Arn"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      ".dkr.ecr.",
+      {
+       "Fn::Select": [
+        3,
+        {
+         "Fn::Split": [
+          ":",
+          {
+           "Fn::GetAtt": [
+            "Repo02AC86CF",
+            "Arn"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      ".",
+      {
+       "Ref": "AWS::URLSuffix"
+      },
+      "/",
+      {
+       "Ref": "Repo02AC86CF"
+      }
+     ]
+    ]
+   }
+  },
+  "UserPoolId": {
+   "Value": {
+    "Ref": "Users0A0EEA89"
+   }
+  },
+  "UserPoolClientId": {
+   "Value": {
+    "Ref": "UsersApiClientD8D32A2C"
+   }
+  },
+  "CognitoIssuer": {
+   "Value": {
+    "Fn::Join": [
+     "",
+     [
+      "https://cognito-idp.",
+      {
+       "Ref": "AWS::Region"
+      },
+      ".amazonaws.com/",
+      {
+       "Ref": "Users0A0EEA89"
+      }
+     ]
+    ]
+   }
+  },
+  "ClusterName": {
+   "Value": {
+    "Ref": "ClusterEB0386A7"
+   }
+  },
+  "ApiServiceName": {
+   "Value": {
+    "Fn::GetAtt": [
+     "ApiServiceC9037CF0",
+     "Name"
+    ]
+   }
+  },
+  "DoorServiceName": {
+   "Value": {
+    "Fn::GetAtt": [
+     "DoorServiceD2442B91",
+     "Name"
+    ]
+   }
+  },
+  "CiRoleArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "CiRole5A6E8228",
+     "Arn"
+    ]
+   }
+  },
+  "OpenAiSecretName": {
+   "Value": {
+    "Fn::Join": [
+     "-",
+     [
+      {
+       "Fn::Select": [
+        0,
+        {
+         "Fn::Split": [
+          "-",
+          {
+           "Fn::Select": [
+            6,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Ref": "OpenAiKey91934E0E"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "Fn::Select": [
+        1,
+        {
+         "Fn::Split": [
+          "-",
+          {
+           "Fn::Select": [
+            6,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Ref": "OpenAiKey91934E0E"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "Fn::Select": [
+        2,
+        {
+         "Fn::Split": [
+          "-",
+          {
+           "Fn::Select": [
+            6,
+            {
+             "Fn::Split": [
+              ":",
+              {
+               "Ref": "OpenAiKey91934E0E"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "DashboardName": {
+   "Value": "ClaimSense"
+  }
+ }
+}

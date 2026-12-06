@@ -122,4 +122,4 @@ In the recorded run the assigned adjuster's response is the labelled fallback (`
 
 ## AWS deployment
 
-The whole stack is defined as code in [`infra/`](infra/) (AWS CDK, Python): ECS Fargate, RDS PostgreSQL, Cognito, CloudFront, CloudWatch, and a GitHub OIDC deploy role. Step-by-step onboarding, costs and teardown: [docs/10-aws-onboarding.md](docs/10-aws-onboarding.md). Helper scripts are in `scripts/aws/`. The decision is recorded as ADR-015.
+The whole stack is defined as code in [`infra/`](infra/) (AWS CDK, Python): ECS Fargate, RDS PostgreSQL, Cognito, CloudFront, CloudWatch, and a GitHub OIDC deploy role. Step-by-step onboarding, costs and teardown: [docs/10-aws-onboarding.md](docs/10-aws-onboarding.md). Prefer clicking through the AWS console with no local access keys? Use [docs/11-aws-console-deployment.md](docs/11-aws-console-deployment.md) and [deploy/claimsense-console.template.json](deploy/claimsense-console.template.json). Helper scripts are in `scripts/aws/`. The decision is recorded as ADR-015.
