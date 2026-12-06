@@ -409,3 +409,45 @@ ADR-011 deferred the door's MCP transport to this week.
 - The container image connects to Postgres from the same `DB_*` variables ECS injects.
 - 60 tests pass, including the full two-user flow on PostgreSQL 16 and the Cognito checks (wrong client, ID token, no group, expired, foreign key).
 - Not yet done: a real `cdk deploy`, which needs the lab account (see `docs/10-aws-onboarding.md`).
+
+---
+
+## ADR-016 — Milestone 5: 150-case suite with a held-out split, an operational dashboard in the API, a scripted incident drill
+
+**Date:** 2026-12-06 · **Status:** Accepted (the 150-case gate with the model waits on a valid OpenAI key with credit)
+
+**Context.** Milestone 5 requires:
+- 150 eval cases including prompt injection, cross-record leakage and forced auto-decision, with the gate passing with the model;
+- a dashboard showing error rate, call volume and p95 latency, with an alarm;
+- an incident drill with a measured time to verified recovery;
+- a runbook, a client demo, and a handover pack.
+
+**Decision.**
+- **Eval suite.**
+  - The 29 hand-written cases are joined by 121 cases from deterministic templates (`evals/generated_cases.py`, no randomness).
+  - Families with at least 13 cases each: prompt injection (insured and third-party, varied phrasing and document types), cross-record leakage (statements pointing at other claims; other adjusters requesting the claim), and forced auto-decision (narrative pressure; request fields like `auto_finalize` refused with 422 before any lookup).
+  - Every fourth generated case is **held out** (30 cases) and gated at ≥ 85%.
+  - Audit assertions are scoped to the case's own request via `X-Request-Id`.
+- **Dashboard and alarms.**
+  - The API meters every call (route template, status, duration) into `request_metrics`. `GET /ops/metrics` (supervisor-only) returns 5-minute buckets of call volume, 5xx error rate and p95 decision latency, plus two alarms with the same names and thresholds as the CloudWatch alarms.
+  - A background watcher logs alarm state changes every 30 s.
+  - The UI has an Operations panel.
+  - On AWS, the CloudWatch dashboard and alarms in `infra/` are the source of truth.
+- **Incident drill.** `scripts/incident_drill.py` runs against the container stack:
+  1. deploys a bad release (`deploy/drill/regression.yml`: the door's data path is wrong);
+  2. detects it with the 5xx alarm;
+  3. rolls back;
+  4. verifies recovery (health, 5 decisions in a row, the two-user refusal still holding);
+  5. writes the one-page report.
+- **First drill result (2026-12-06):** detected in 6 s; verified recovery 31 s after the bad release; alarm cleared after 311 s; 2 failed customer requests.
+
+**Reason.** Each deliverable is backed by evidence anyone can reproduce: a script, a report, and a test. The dashboard works locally without AWS, so it can be shown in the demo and checked in CI. The drill measures the real recovery path rather than describing it.
+
+**Alternatives considered.**
+- *Hand-write 121 more cases.* Rejected: slower, and phrasing drift would make the families uneven. Templates keep the labels unambiguous.
+- *Prometheus and Grafana for the local dashboard.* Rejected: two more containers for the same three numbers. CloudWatch covers AWS.
+- *Drill on AWS only.* Not possible yet without the account. The script targets any URL, so the same drill can be run against the AWS stack later.
+
+**Open.**
+- The 150-case gate with `gpt-5` needs a valid OpenAI key with credit. The key in `.env` returned `invalid_api_key` on 2026-12-06.
+- The AWS deployment evidence depends on the lab account.

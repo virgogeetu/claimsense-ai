@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS retrievals (
   retrieval_id TEXT PRIMARY KEY, claim_number TEXT NOT NULL, user_id TEXT NOT NULL,
   query TEXT NOT NULL, clause_ids TEXT NOT NULL, at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS request_metrics (
+  at TEXT NOT NULL, service TEXT NOT NULL, method TEXT NOT NULL, route TEXT NOT NULL,
+  status INTEGER NOT NULL, duration_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS request_metrics_at ON request_metrics (at);
 """
 
 _PG_SCHEMA = [
@@ -62,6 +67,10 @@ _PG_SCHEMA = [
     """CREATE TABLE IF NOT EXISTS retrievals (
       retrieval_id TEXT PRIMARY KEY, claim_number TEXT NOT NULL, user_id TEXT NOT NULL,
       query TEXT NOT NULL, clause_ids TEXT NOT NULL, at TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS request_metrics (
+      at TEXT NOT NULL, service TEXT NOT NULL, method TEXT NOT NULL, route TEXT NOT NULL,
+      status INTEGER NOT NULL, duration_ms INTEGER NOT NULL)""",
+    "CREATE INDEX IF NOT EXISTS request_metrics_at ON request_metrics (at)",
 ]
 _PG_LOCK_SCHEMA, _PG_LOCK_AUDIT = 715001, 715002  # advisory-lock keys shared by the API and door tasks
 
@@ -123,6 +132,14 @@ class Database:
     def log_retrieval(self, retrieval_id: str, claim_number: str, user_id: str, query: str, clause_ids: list[str]) -> None:
         self._execute("INSERT INTO retrievals VALUES (%s,%s,%s,%s,%s,%s)",
                       (retrieval_id, claim_number, user_id, query, json.dumps(clause_ids), now_iso()))
+
+    # ---- request metrics (operational dashboard, ADR-016) --------------------------
+    def record_request(self, *, service: str, method: str, route: str, status: int, duration_ms: int) -> None:
+        self._execute("INSERT INTO request_metrics VALUES (%s,%s,%s,%s,%s,%s)",
+                      (now_iso(), service, method, route, status, duration_ms))
+
+    def request_metrics(self, since_iso: str) -> list[dict]:
+        return self._rows("SELECT * FROM request_metrics WHERE at >= %s ORDER BY at", (since_iso,))
 
     # ---- recommendations and actions (idempotent writes, ADR-009) -----------------
     def get_recommendation_by_key(self, key: str) -> dict | None:

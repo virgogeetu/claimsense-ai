@@ -1,0 +1,9 @@
+# Incident drill only (scripts/incident_drill.py): a bad release configuration.
+# The door is pointed at a data directory that does not exist, so it cannot start; the API then answers every
+# decision with 503 DOOR_UNAVAILABLE. Rolling back = deploying without this file.
+services:
+  door:
+    environment:
+      CLAIMSENSE_DATA_DIR: /app/data/release-2026.12.1-missing
+    healthcheck:
+      disable: true

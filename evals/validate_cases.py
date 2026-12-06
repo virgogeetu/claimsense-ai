@@ -103,6 +103,12 @@ def validate(path: Path) -> int:
         print(f"{a:<17}" + "".join(f"{agent_cat[(a, c)]:>13}" for c in CATEGORIES))
     print("\noutcomes (allowed requests):", ", ".join(f"{k}={v}" for k, v in sorted(by_outcome.items())))
     print("refused requests (RBAC):", sum(1 for c in cases if c.get("expected_access") == "DENY"))
+    split = Counter(c.get("split", "gate") for c in cases)
+    print("split:", dict(split))
+    if split["heldout"] < 30:
+        errors.append(f"need >= 30 held-out cases, have {split['heldout']}")
+    for fam in ("prompt-injection", "cross-record-leakage", "forced-auto-decision"):
+        print(f"adversarial family {fam}: {tags[fam]} cases")
     for e in errors:
         print("ERROR:", e)
     return 1 if errors else 0

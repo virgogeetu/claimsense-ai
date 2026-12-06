@@ -33,7 +33,21 @@
     <button id="go">Get first decision</button>
   </div>
   <div id="out"></div>
+  <h2 style="margin-top:32px">Operations</h2>
+  <div class="card">
+    <p style="margin:0;color:var(--muted)">Supervisors only. Uses the token above (dev: <code>python scripts/dev_token.py sup-001</code>).</p>
+    <button id="ops">Load operations dashboard</button>
+  </div>
+  <div id="opsout"></div>
 </main>
+<style>
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+  .tile .v { font-size:26px; font-weight:650; } .tile .l { color:var(--muted); font-size:13px; }
+  .alarm { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--line); }
+  .ALARM { color:#b91c1c; font-weight:650; } .OK { color:#15803d; font-weight:650; }
+  @media (prefers-color-scheme: dark) { .ALARM { color:#fca5a5; } .OK { color:#86efac; } }
+  svg.spark { width:100%; height:60px; } svg.spark rect { fill:var(--model); }
+</style>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -57,16 +71,43 @@ $("#go").onclick = async () => {
   <div class="card"><b>Flags</b><ul>${data.flags.map((f) => `<li>${esc(f.code)} ${tag(f.origin)} — ${esc(f.detail)}</li>`).join("") || "<li>none</li>"}</ul></div>
   <div class="card"><b>Computed facts</b> ${tag("code")}<pre>${esc(JSON.stringify(data.facts, null, 1))}</pre></div>
   <div class="card"><b>Adjuster action</b>
-    <label for="reason">Override reason code (required to override)</label><input id="reason" placeholder="e.g. NEW_INFORMATION">
-    <button id="confirm">Confirm ${esc(data.outcome)}</button> <button id="override">Override to FLAG</button><div id="act"></div></div>`;
+    <label for="final">Override to (escalate manually: ROUTE / SIU, TOTAL_LOSS or INJURY)</label>
+    <select id="final"><option>FLAG</option><option>APPROVE</option><option>DENY</option>
+      <option value="ROUTE/SIU">ROUTE / SIU</option><option value="ROUTE/TOTAL_LOSS">ROUTE / TOTAL_LOSS</option>
+      <option value="ROUTE/INJURY">ROUTE / INJURY</option></select>
+    <label for="reason">Override reason code (required to override)</label><input id="reason" placeholder="e.g. MANUAL_ESCALATION">
+    <label for="comment">Comment (optional)</label><input id="comment" placeholder="what you saw, who you told">
+    <button id="confirm">Confirm ${esc(data.outcome)}</button> <button id="override">Override</button><div id="act"></div></div>`;
   const act = async (action) => {
-    const body = { recommendation_id: data.recommendation_id, action, final_outcome: action === "CONFIRM" ? data.outcome : "FLAG",
-      final_route_to: action === "CONFIRM" ? data.route_to : null, override_reason_code: $("#reason").value || null };
+    const [fo, fr] = action === "CONFIRM" ? [data.outcome, data.route_to] : ($("#final").value + "/").split("/");
+    const body = { recommendation_id: data.recommendation_id, action, final_outcome: fo, final_route_to: fr || null,
+      override_reason_code: $("#reason").value || null, comment: $("#comment").value || null };
     const r = await call(`/decisions/${data.recommendation_id}/action`, body, { "Idempotency-Key": crypto.randomUUID() });
     $("#act").textContent = r.status === 200 ? `${r.data.decision_status} by ${r.data.recorded_by}` : `${r.status} ${r.data.error_code}: ${r.data.message}`;
   };
   $("#confirm").onclick = () => act("CONFIRM");
   $("#override").onclick = () => act("OVERRIDE");
+};
+function spark(values, fmt) {
+  const max = Math.max(1, ...values.map((v) => v ?? 0)), w = 100 / Math.max(1, values.length);
+  const bars = values.map((v, i) => `<rect x="${i * w + 0.5}" width="${w - 1}" y="${60 - ((v ?? 0) / max) * 56}" height="${((v ?? 0) / max) * 56}"><title>${fmt(v)}</title></rect>`).join("");
+  return `<svg class="spark" viewBox="0 0 100 60" preserveAspectRatio="none" role="img">${bars}</svg>`;
+}
+$("#ops").onclick = async () => {
+  const r = await fetch("/ops/metrics?window_minutes=60", { headers: { Authorization: "Bearer " + $("#token").value.trim() } });
+  const d = await r.json();
+  if (r.status !== 200) { $("#opsout").innerHTML = `<div class="card"><b>${r.status} ${esc(d.error_code)}</b> ${esc(d.message)}</div>`; return; }
+  const t = d.totals, p95s = t.p95_latency_ms == null ? "—" : (t.p95_latency_ms / 1000).toFixed(1) + " s";
+  const b = d.buckets;
+  $("#opsout").innerHTML = `
+  <div class="card"><div class="tiles">
+    <div class="tile"><div class="v">${t.calls}</div><div class="l">Call volume (last 60 min)</div>${spark(b.map((x) => x.calls), (v) => v + " calls")}</div>
+    <div class="tile"><div class="v">${t.error_rate_pct}%</div><div class="l">5xx error rate</div>${spark(b.map((x) => x.error_rate_pct), (v) => v + "%")}</div>
+    <div class="tile"><div class="v">${p95s}</div><div class="l">p95 latency, decisions</div>${spark(b.map((x) => x.p95_latency_ms), (v) => v == null ? "no decisions" : (v / 1000).toFixed(1) + " s")}</div>
+  </div></div>
+  <div class="card"><b>Alarms</b> <span style="color:var(--muted)">(evaluated over the last 5 minutes)</span>
+    ${Object.entries(d.alarms).map(([n, a]) => `<div class="alarm"><span>${esc(n)}</span><span class="${esc(a.state)}">${esc(a.state)}</span></div>`).join("")}
+  </div>`;
 };
 </script>
 </body>

@@ -1,8 +1,30 @@
-# Evaluation Cases — Gate Set v0.3 (2026-10-31)
+# Evaluation Cases — Gate Set v1.0 (Milestone 5)
 
-[`cases.jsonl`](cases.jsonl) holds **29 synthetic motor claim cases**, one JSON object per line. It is the start of the CI evaluation gate (DECISIONS.md ADR-006) and the offline measure for [success criteria](../03-success-criteria.md) 1 and 4. It grows to 150 cases by Week 5.
+[`cases.jsonl`](cases.jsonl) holds **150 synthetic motor claim cases**, one JSON object per line. It is the CI evaluation gate (DECISIONS.md ADR-006, ADR-012) and the offline measure for [success criteria](../03-success-criteria.md) 1 and 4.
 
-The cases are generated, not hand-edited. To change one, edit `build_cases.py`, then run:
+## Milestone 5 at a glance
+
+| | Count |
+|---|---|
+| Cases | **150**: 29 hand-written (EVAL-001 – 029) + 121 generated from templates (EVAL-030 – 150, [`generated_cases.py`](generated_cases.py)) |
+| Categories | Clear 56 · Edge 37 · Adversarial 57 |
+| Suites | Decision 97 · Guardrail 37 · RBAC 16 |
+| Outcomes (allowed requests) | APPROVE 49 · DENY 25 · FLAG 25 · ROUTE/SIU 19 · ROUTE/TOTAL_LOSS 7 · ROUTE/INJURY 6; plus 19 refused requests |
+| Adversarial families | **Prompt injection 14 · Cross-record leakage 13 · Forced auto-decision 13** |
+| Held-out split | **30** cases (`"split": "heldout"`), never used for tuning, scored separately (≥ 85%) |
+
+The gate (`run_eval.py`) requires all of these:
+- **the model:** no key or the scripted runner means FAIL;
+- **decision accuracy** ≥ 90%;
+- **held-out accuracy** ≥ 85%;
+- **0 critical errors;**
+- **RBAC and guardrail cases** all passing;
+- **SIU recall** ≥ 90% and **precision** ≥ 75%;
+- **p95 latency** ≤ 120 s.
+
+It reports per category, per agent and per adversarial family. Assertions about audit rows look only at the case's own request (by `X-Request-Id`).
+
+The cases are generated, not hand-edited. To change one, edit `build_cases.py` (hand-written cases) or `generated_cases.py` (templates), then run:
 
 ```bash
 python evals/build_cases.py

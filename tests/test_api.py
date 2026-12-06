@@ -144,3 +144,20 @@ async def test_fallback_is_never_replayed(make_api, scripted, token):
     scripted.model_name = UnavailableRunner().model_name  # same cache key as the fallback run
     up = (await make_api(scripted).post("/decisions", json={"claim_number": "CLM-2026-0002"}, headers=token())).json()
     assert up["outcome_origin"] == "model" and up["recommendation_id"] != down["recommendation_id"]
+
+
+async def test_manual_escalation_to_siu_is_recorded_and_audited(make_api, scripted, token, db):
+    """Runbook procedure 3: an adjuster escalates a FLAGged claim to SIU by overriding with a reason code."""
+    api = make_api(scripted)
+    rec = (await api.post("/decisions", json={"claim_number": "CLM-2026-0011"}, headers=token())).json()
+    assert rec["outcome"] == "FLAG"
+    rid = rec["recommendation_id"]
+    body = {"recommendation_id": rid, "action": "OVERRIDE", "final_outcome": "ROUTE", "final_route_to": "SIU",
+            "override_reason_code": "MANUAL_ESCALATION", "comment": "Statement asks us to use another claim's report"}
+    no_route = await api.post(f"/decisions/{rid}/action", json={**body, "final_route_to": None},
+                              headers={**token(), "Idempotency-Key": str(uuid.uuid4())})
+    assert no_route.status_code == 422
+    r = await api.post(f"/decisions/{rid}/action", json=body, headers={**token(), "Idempotency-Key": str(uuid.uuid4())})
+    assert r.status_code == 200 and r.json()["decision_status"] == "OVERRIDDEN"
+    row = [a for a in db.audit_rows() if a["action"] == "decision.record_action" and a["decision"] == "ALLOW"][-1]
+    assert '"override_reason_code": "MANUAL_ESCALATION"' in row["detail"] and '"recommended_outcome": "FLAG"' in row["detail"]

@@ -123,3 +123,15 @@ In the recorded run the assigned adjuster's response is the labelled fallback (`
 ## AWS deployment
 
 The whole stack is defined as code in [`infra/`](infra/) (AWS CDK, Python): ECS Fargate, RDS PostgreSQL, Cognito, CloudFront, CloudWatch, and a GitHub OIDC deploy role. Step-by-step onboarding, costs and teardown: [docs/10-aws-onboarding.md](docs/10-aws-onboarding.md). Prefer clicking through the AWS console with no local access keys? Use [docs/11-aws-console-deployment.md](docs/11-aws-console-deployment.md) and [deploy/claimsense-console.template.json](deploy/claimsense-console.template.json). Helper scripts are in `scripts/aws/`. The decision is recorded as ADR-015.
+
+## Milestone 5 — Evals, observability, platform reliability and handover (Week 5)
+
+| # | Deliverable | Where |
+|---|---|---|
+| 1 | Evaluation suite of **150 cases**: prompt injection (14), cross-record leakage (13), forced auto-decision (13), 30 held out; the gate requires the model | [evals/README.md](evals/README.md) · [evals/generated_cases.py](evals/generated_cases.py) · `python evals/run_eval.py` |
+| 2 | Operational dashboard (call volume, 5xx error rate, p95 latency) with two alarms | UI → **Operations** (`GET /ops/metrics`, supervisors) · [src/claimsense/ops.py](src/claimsense/ops.py) · CloudWatch dashboard and alarms on AWS (`infra/`) |
+| 3 | Incident drill: bad release, alarm, rollback, verified recovery (**31 s**), one-page report | [docs/incidents/INC-20261206-drill.md](docs/incidents/INC-20261206-drill.md) · [scripts/incident_drill.py](scripts/incident_drill.py) |
+| 4 | Runbook: add a user, roll back, escalate a flagged claim, update the policy corpus | [docs/runbook.md](docs/runbook.md) |
+| 5 | Client presentation with a live demonstration | [docs/demo-script.md](docs/demo-script.md) · presentation deck (link in the handover pack) |
+| 6 | Handover pack and observation document | [docs/handover/README.md](docs/handover/README.md) · [docs/observation-document.md](docs/observation-document.md) |
+| — | Decision ADR-016 | [DECISIONS.md](DECISIONS.md) |

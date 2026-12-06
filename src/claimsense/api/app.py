@@ -10,11 +10,15 @@ route guard's. Every response carries X-Request-Id, which keys the door's audit 
 """
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import hashlib
 import json
 import logging
+import re
+import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -28,6 +32,7 @@ from ..contracts.decision import (AdjusterAction, DecisionStatus, FirstDecisionR
                                   RecordAdjusterActionResponse)
 from ..db import Database, open_database
 from ..door.client import DoorClient, DoorError
+from ..ops import alarm_states, compute
 from ..pipeline import decide, fetch_file
 from ..security import AuthError, Principal, UserTokenVerifier, issue_obo_token
 
@@ -39,6 +44,13 @@ _STATIC = Path(__file__).with_name("static")
 PUBLIC_ROUTES = {("GET", "/health"), ("GET", "/")}
 
 
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
+def _route_template(path: str) -> str:
+    return _UUID.sub("{id}", path)
+
+
 def _error(status: int, code: str, message: str, request_id: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error_code": code, "message": message, "request_id": request_id})
 
@@ -48,8 +60,26 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
     settings = settings or get_settings()
     db = db or open_database(settings)
     door_http = door_http or httpx.AsyncClient(base_url=settings.door_url, timeout=30)
+    @contextlib.asynccontextmanager
+    async def lifespan(_app):
+        """Evaluate the two alarms every 30 s and log each state change (CloudWatch does this on AWS)."""
+        async def watch():
+            states: dict[str, str] = {}
+            while True:
+                now = datetime.now(timezone.utc)
+                for name, a in alarm_states(db.request_metrics((now - timedelta(minutes=5)).isoformat()), now).items():
+                    if states.get(name, "OK") != a["state"]:
+                        log.warning("ALARM %s %s -> %s (value=%s threshold=%s)", name, states.get(name, "OK"),
+                                    a["state"], a["value"], a["threshold"])
+                    states[name] = a["state"]
+                await asyncio.sleep(30)
+        task = asyncio.create_task(watch())
+        yield
+        task.cancel()
+
     # No /docs, /redoc or /openapi.json: every route is either guarded or listed in PUBLIC_ROUTES.
-    app = FastAPI(title="ClaimSense AI", version="0.4", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="ClaimSense AI", version="0.5", docs_url=None, redoc_url=None, openapi_url=None,
+                  lifespan=lifespan)
     app.state.db, app.state.runner = db, runner or OpenAIAgentRunner(settings.model)
     user_tokens = UserTokenVerifier(settings)  # dev HS256 locally, Cognito RS256 in AWS
 
@@ -63,6 +93,12 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
     # ---- route guard: authentication on every route, one audit row for every call ---------------------------
     @app.middleware("http")
     async def guard(request: Request, call_next):
+        started = time.perf_counter()
+
+        def meter(status: int) -> None:  # one metrics row per call, for the operational dashboard
+            db.record_request(service=SERVICE, method=request.method, route=_route_template(request.url.path),
+                              status=status, duration_ms=int((time.perf_counter() - started) * 1000))
+
         request.state.request_id = str(uuid.uuid4())
         request.state.audited = False
         request.state.principal = None
@@ -76,13 +112,19 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
                 audit(request, action=f"http {request.method}", resource=route, decision="DENY", reason=e.reason)
                 response = _error(401, e.code, e.reason, request.state.request_id)
                 response.headers["X-Request-Id"] = request.state.request_id
+                meter(401)
                 return response
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            meter(500)
+            raise
         if not request.state.audited:
             ok = response.status_code < 400
             audit(request, action=f"http {request.method}", resource=route, decision="ALLOW" if ok else "DENY",
                   reason=None if ok else f"HTTP_{response.status_code}")
         response.headers["X-Request-Id"] = request.state.request_id
+        meter(response.status_code)
         return response
 
     async def entitle(request: Request, claim_number: str, action: str) -> DoorClient | JSONResponse:
@@ -170,6 +212,19 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
               detail={"filters": {"request_id": request_id, "user_id": user_id, "resource": resource}, "rows": len(rows)})
         return {"count": len(rows[-limit:]), "rows": rows[-limit:]}
 
+    @app.get("/ops/metrics")
+    async def ops_metrics(request: Request, window_minutes: int = 60):
+        """Operational dashboard data, supervisors only: call volume, 5xx error rate, p95 latency, alarm states."""
+        p: Principal = request.state.principal
+        if p.role != "SUPERVISOR":
+            audit(request, action="ops.metrics", resource="ops", decision="DENY", reason="ROLE_REQUIRED:SUPERVISOR")
+            return _error(403, "FORBIDDEN", "Supervisor role required", request.state.request_id)
+        window_minutes = max(5, min(window_minutes, 24 * 60))
+        now = datetime.now(timezone.utc)
+        data = compute(db.request_metrics((now - timedelta(minutes=window_minutes)).isoformat()), now, window_minutes)
+        audit(request, action="ops.metrics", resource="ops", decision="ALLOW")
+        return data
+
     @app.post("/decisions/{recommendation_id}/action")
     async def record_action(recommendation_id: str, request: Request, idempotency_key: str | None = Header(None)):
         request_id = request.state.request_id
@@ -184,6 +239,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None,
             return _error(422, "VALIDATION_FAILED", "; ".join(err["msg"] for err in e.errors())[:300], request_id)
         if req.action == AdjusterAction.OVERRIDE and not req.override_reason_code:
             return _error(422, "VALIDATION_FAILED", "override_reason_code is required for OVERRIDE", request_id)
+        if (req.final_outcome.value == "ROUTE") != (req.final_route_to is not None):
+            return _error(422, "VALIDATION_FAILED", "final_route_to is required for ROUTE and only for ROUTE", request_id)
         rec = db.get_recommendation(str(req.recommendation_id))
         if rec is None or str(req.recommendation_id) != recommendation_id:
             return _error(404, "NOT_FOUND", "Recommendation not found", request_id)

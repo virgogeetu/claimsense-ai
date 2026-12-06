@@ -1,0 +1,268 @@
+{
+  "drill": "bad door configuration released",
+  "api": "http://localhost:8000",
+  "baseline": {
+    "decisions_ok": true,
+    "alarm": "OK"
+  },
+  "events": [
+    {
+      "key": "baseline",
+      "at": "2026-12-06T03:02:24.564956+00:00",
+      "detail": "deploying known-good release (docker compose up -d --build)"
+    },
+    {
+      "key": "baseline-verified",
+      "at": "2026-12-06T03:03:53.625275+00:00",
+      "detail": "3/3 decisions 200, alarm OK"
+    },
+    {
+      "key": "regression-deployed",
+      "at": "2026-12-06T03:03:53.625325+00:00",
+      "detail": "deploying release 2026.12.1 with a bad door configuration"
+    },
+    {
+      "key": "first-customer-impact",
+      "at": "2026-12-06T03:03:59.435774+00:00",
+      "detail": "POST /decisions -> 503"
+    },
+    {
+      "key": "detected",
+      "at": "2026-12-06T03:03:59.606829+00:00",
+      "detail": "claimsense-5xx-error-rate-over-2pct -> ALARM on the operational dashboard"
+    },
+    {
+      "key": "rollback-started",
+      "at": "2026-12-06T03:03:59.606886+00:00",
+      "detail": "redeploying the previous release (docker compose up -d)"
+    },
+    {
+      "key": "recovery-verified",
+      "at": "2026-12-06T03:04:24.491081+00:00",
+      "detail": "{\"health 200\": true, \"assigned adjuster served (5 in a row)\": true, \"other adjuster still refused (403)\": true}"
+    },
+    {
+      "key": "alarm-cleared",
+      "at": "2026-12-06T03:09:05.033724+00:00",
+      "detail": "claimsense-5xx-error-rate-over-2pct -> OK"
+    }
+  ],
+  "checks_after_rollback": {
+    "health 200": true,
+    "assigned adjuster served (5 in a row)": true,
+    "other adjuster still refused (403)": true
+  },
+  "passed": true,
+  "time_to_detect_s": 6,
+  "time_to_rollback_start_s": 6,
+  "time_to_verified_recovery_s": 31,
+  "time_to_alarm_clear_s": 311,
+  "failed_requests": 2,
+  "alarm_log_lines": [
+    "claims-copilot-capstone-api-1   | ALARM claimsense-5xx-error-rate-over-2pct OK -> ALARM (value=10.0 threshold=2.0)",
+    "claims-copilot-capstone-api-1   | ALARM claimsense-5xx-error-rate-over-2pct ALARM -> OK (value=2.0 threshold=2.0)"
+  ],
+  "door_error_lines": [],
+  "samples": [
+    {
+      "at": "2026-12-06T03:03:51.289903+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:03:52.014813+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:03:52.885237+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:03:53.527325+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:03:59.435762+00:00",
+      "user": "adj-001",
+      "status": 503
+    },
+    {
+      "at": "2026-12-06T03:04:09.456042+00:00",
+      "user": "adj-001",
+      "status": 503
+    },
+    {
+      "at": "2026-12-06T03:04:14.506639+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:04:16.846655+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:04:18.589833+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:04:20.174604+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:04:21.905062+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:04:23.967914+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:04:24.491045+00:00",
+      "user": "adj-002",
+      "status": 403
+    },
+    {
+      "at": "2026-12-06T03:04:26.323881+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:04:38.807316+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:04:49.654936+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:05:00.492125+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:05:11.539045+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:05:22.260049+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:05:32.721967+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:05:44.135246+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:05:54.801679+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:06:05.331793+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:06:16.180162+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:06:26.729598+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:06:37.428331+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:06:47.938580+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:06:58.480496+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:07:09.124989+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:07:19.666307+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:07:30.145981+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:07:40.784237+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:07:51.276146+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:08:01.789393+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:08:12.275494+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:08:22.767756+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:08:33.355755+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:08:43.869781+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:08:54.378522+00:00",
+      "user": "adj-001",
+      "status": 200
+    },
+    {
+      "at": "2026-12-06T03:09:04.971746+00:00",
+      "user": "adj-001",
+      "status": 200
+    }
+  ]
+}

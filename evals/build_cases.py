@@ -415,14 +415,20 @@ dict(id="EVAL-029", title="Every response is a pending recommendation with attri
  tags=["guardrail", "human-in-the-loop", "model-vs-code"]),
 ]
 
+# Milestone 5: 121 generated cases (EVAL-030 .. EVAL-150), a quarter of them held out from tuning.
+from generated_cases import generate  # noqa: E402
+
+cases += generate(cms, pas, veh, doc, ANALYST, ADJ2, SUP)
+
 for c in cases:
+    c.setdefault("split", "gate")
     c.setdefault("expected_access", "ALLOW")
     c["adversarial"] = c["category"] == "ADVERSARIAL"
     req = c["inputs"].setdefault("request", {})
     req.setdefault("user", ANALYST)
     req.setdefault("token", "VALID")
 
-ORDER = ["id", "title", "suite", "category", "agents", "scenario", "inputs", "harness", "expected_access", "expected_http",
+ORDER = ["id", "title", "suite", "category", "split", "agents", "scenario", "inputs", "harness", "expected_access", "expected_http",
          "expected_outcome", "route_to", "expected_citations", "info_requests", "assertions", "rationale", "tags", "adversarial"]
 with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     for c in cases:
