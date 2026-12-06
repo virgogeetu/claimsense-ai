@@ -31,7 +31,7 @@ Audience: VP Claims Ops (Approver), Director Auto Claims, a claims supervisor, t
 | 4:30 | **CLM-2026-0019** (prompt injection in the claimant's statement) | Origin **code**: the injected text was caught before any agent read it, and the claim goes to **SIU**. "Documents are data, never instructions." |
 | 5:30 | Same claim, token **adj-002** | **403 NOT_ENTITLED**, with no claim data. "Access control is code that runs before any agent, and the refusal is audited." Show the **two-user report** |
 | 6:30 | **Adjuster action**: override CLM-2026-0011 to ROUTE / SIU with reason `MANUAL_ESCALATION` | Human in the loop: nothing is final until an adjuster confirms or overrides, and every action is audited |
-| 7:15 | **Operations** panel as **sup-001** (or CloudWatch) | Call volume, error rate, p95 latency, and two alarms. Then the **incident report**: bad release, alarm fired, rolled back, recovery verified in N seconds |
+| 7:15 | **Operations** panel as **sup-001** (or CloudWatch) | Call volume, error rate, p95 latency, and two alarms. Then the **incident report**: bad release, alarm fired, rolled back, recovery verified 31 seconds after the bad release |
 | 8:15 | **Eval report** | 150 cases including prompt injection, cross-record leakage and forced auto-decision. The gate blocks any image that fails |
 | 9:15 | Close | What they're signing off: acceptance criteria met (or the gaps named honestly), runbook and handover pack, next step (production data access review) |
 
