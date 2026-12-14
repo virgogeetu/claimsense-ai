@@ -451,3 +451,13 @@ ADR-011 deferred the door's MCP transport to this week.
 **Open.**
 - The 150-case gate with `gpt-5` needs a valid OpenAI key with credit. The key in `.env` returned `invalid_api_key` on 2026-12-06.
 - The AWS deployment evidence depends on the lab account.
+
+**Update 2026-12-14: first 150-case gate on `gpt-5.1` (ADR-013, ADR-016).**
+- **Why `gpt-5.1`.** The client's new OpenAI project offers the `gpt-5.x` family (5.1, 5.2, 5.4, 5.5) but not plain `gpt-5`.
+- **Effort levels.** `gpt-5.1` calls the lowest level `none` instead of `minimal`. The agents now map it by model family (`model_effort`).
+- **Run 1 was not a valid gate result.** The account's credit ran out partway (`credit_balance_exhausted`), so 50 of 150 cases fell back. That is labelled and never counted as a model decision.
+- **Model verdicts in run 1:** 78; 59 correct; **0 critical errors**; SIU precision 100%; p50 34 s, p95 51 s.
+- **All 19 misses were one behaviour:** clean claims flagged because Document Intake listed a "final repair invoice" as missing, though an estimate was on file.
+- **Fix.** Document Intake now states the first-decision rule: an estimate or vendor quote is enough to decide on, and post-repair documents are collected at payment. Prior-damage overlap still asks for proof of repair, through Claim Assessment.
+- **Next.** Re-run the 150-case gate once credit is added. Make `gpt-5.1` the default only if it passes.
+- **Evidence:** `docs/evidence/eval-gate-2026-12-14-gpt-5.1-run1-credit-exhausted.md`.
